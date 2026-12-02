@@ -69,7 +69,9 @@
     };
   }
 
-  // Focal region avoids overlapping the left-aligned editorial prose on wide viewports
+  const mobileSlotEl = document.getElementById('mobileCanvasSlot');
+
+  // Focal region avoids overlapping editorial prose on wide viewports, and uses dedicated slot on mobile
   function getStageRect() {
     if (W >= 960) {
       const left = Math.min(Math.max(W * 0.49, 640), W * 0.54);
@@ -84,6 +86,21 @@
         cx: left + (right - left) * 0.52,
         cy: top + (bottom - top) * 0.5,
         compact: false,
+        mobileSlot: false,
+      };
+    }
+    if (W <= 640 && mobileSlotEl) {
+      const r = mobileSlotEl.getBoundingClientRect();
+      return {
+        x: Math.max(8, r.left + 8),
+        y: r.top + 8,
+        w: Math.max(200, r.width - 16),
+        h: Math.max(180, r.height - 16),
+        cx: r.left + r.width * 0.5,
+        cy: r.top + r.height * 0.5,
+        compact: false,
+        mobileSlot: true,
+        clip: { x: r.left, y: r.top, w: r.width, h: r.height },
       };
     }
     const top = Math.min(H * 0.44, 340);
@@ -96,6 +113,7 @@
       cx: W * 0.5,
       cy: top + Math.max(180, bottom - top) * 0.52,
       compact: true,
+      mobileSlot: false,
     };
   }
 
@@ -2216,8 +2234,12 @@
     atari: atariMode,
   };
 
-  function setMode(mode) {
+  let userLockedMode = false;
+  let hoverTimer = null;
+
+  function setMode(mode, explicit) {
     if (!modes[mode]) return;
+    if (explicit) userLockedMode = true;
     activeMode = mode;
     for (const btn of modeButtons) {
       const isAct = btn.dataset.mode === mode;
@@ -2231,9 +2253,42 @@
   for (const btn of modeButtons) {
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      setMode(btn.dataset.mode);
+      setMode(btn.dataset.mode, true);
     });
   }
+
+  // Prose-linked hover preview on Home (AlphaProof -> Lean 4, Busy Beavers -> BB(6), Origami Design -> Origami)
+  const linkedLinks = document.querySelectorAll('[data-canvas-mode]');
+  for (const el of linkedLinks) {
+    el.addEventListener('mouseenter', function () {
+      if (userLockedMode) return;
+      const targetMode = el.dataset.canvasMode;
+      if (!targetMode || targetMode === activeMode) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(function () {
+        if (!userLockedMode && targetMode !== activeMode) {
+          setMode(targetMode, false);
+        }
+      }, 110);
+    });
+    el.addEventListener('mouseleave', function () {
+      clearTimeout(hoverTimer);
+    });
+  }
+
+  // Quiet keyboard shortcuts on Home: 1–4 switch canvas mode, Space cycles active demo
+  const KEY_TO_MODE = { '1': 'lean', '2': 'origami', '3': 'bb6', '4': 'atari' };
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (KEY_TO_MODE[e.key]) {
+      setMode(KEY_TO_MODE[e.key], true);
+    } else if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') {
+      e.preventDefault();
+      modes[activeMode].onClick();
+    }
+  });
 
   // Pointer listeners on canvas (distinguish clean click vs drag-orbit)
   canvas.addEventListener('pointerdown', function (e) {
@@ -2297,14 +2352,25 @@
 
     const engine = modes[activeMode];
     engine.update(dt);
-    engine.render(now);
+
+    const stage = getStageRect();
+    if (stage.mobileSlot && stage.clip) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(stage.clip.x, stage.clip.y, stage.clip.w, stage.clip.h);
+      ctx.clip();
+      engine.render(now);
+      ctx.restore();
+    } else {
+      engine.render(now);
+    }
 
     rafId = requestAnimationFrame(frame);
   }
 
   window.addEventListener('resize', resize);
   resize();
-  setMode('lean');
+  setMode('lean', false);
   // Quietly prefetch COrigami catalog in background so Origami mode loads quickly
   origamiMode.fetchCatalog();
   rafId = requestAnimationFrame(frame);

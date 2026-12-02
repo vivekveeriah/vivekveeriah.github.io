@@ -17,7 +17,7 @@
         'aria-label',
         theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
       );
-      btn.setAttribute('title', theme === 'dark' ? 'Light mode' : 'Dark mode');
+      btn.setAttribute('title', theme === 'dark' ? 'Light mode (D)' : 'Dark mode (D)');
     }
     window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
   }
@@ -35,6 +35,18 @@
     if (btn) {
       btn.addEventListener('click', toggleTheme);
       applyTheme(getTheme());
+    }
+  });
+
+  // Quiet global 'd' shortcut to toggle light/dark mode
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+      return;
+    }
+    if (e.key === 'd' || e.key === 'D') {
+      toggleTheme();
     }
   });
 })();

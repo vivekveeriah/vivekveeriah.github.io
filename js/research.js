@@ -266,8 +266,42 @@
 
   if (!listEl) return;
 
+  const VALID_FILTERS = new Set(filterButtons.map((b) => b.dataset.filter));
   let activeFilter = 'Selected';
   let searchQuery = '';
+  let lastTriggerEl = null;
+
+  // Hydrate initial filter & search query from URL (?topic=...&q=...)
+  (function initFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const topic = params.get('topic');
+      const q = params.get('q');
+      if (topic && VALID_FILTERS.has(topic)) {
+        activeFilter = topic;
+      }
+      if (q) {
+        searchQuery = q;
+        if (searchEl) searchEl.value = q;
+      }
+      for (const b of filterButtons) {
+        const isAct = b.dataset.filter === activeFilter;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      }
+    } catch (_) {}
+  })();
+
+  function syncUrl() {
+    try {
+      const params = new URLSearchParams();
+      if (activeFilter !== 'Selected') params.set('topic', activeFilter);
+      if (searchQuery.trim()) params.set('q', searchQuery.trim());
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState(null, '', nextUrl);
+    } catch (_) {}
+  }
 
   function escapeHtml(str) {
     return str
@@ -301,6 +335,61 @@
     return paper.category === activeFilter;
   }
 
+  // Minimal figure lightbox dialog (created lazily once)
+  let lightboxEl = null;
+  function ensureLightbox() {
+    if (lightboxEl) return lightboxEl;
+    lightboxEl = document.createElement('div');
+    lightboxEl.id = 'figureLightbox';
+    lightboxEl.className = 'lightbox-backdrop';
+    lightboxEl.setAttribute('role', 'dialog');
+    lightboxEl.setAttribute('aria-modal', 'true');
+    lightboxEl.setAttribute('aria-hidden', 'true');
+    lightboxEl.innerHTML =
+      '<div class="lightbox-dialog">' +
+      '<button type="button" class="lightbox-close" aria-label="Close figure preview">×</button>' +
+      '<div class="lightbox-img-wrap"><img id="lightboxImg" src="" alt=""></div>' +
+      '<div class="lightbox-caption">' +
+      '<div id="lightboxTitle" class="lightbox-title"></div>' +
+      '<div id="lightboxLinks" class="lightbox-links"></div>' +
+      '</div>' +
+      '</div>';
+    document.body.appendChild(lightboxEl);
+
+    lightboxEl.addEventListener('click', function (e) {
+      if (e.target === lightboxEl) closeLightbox();
+    });
+    lightboxEl.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+    return lightboxEl;
+  }
+
+  function openLightbox(paper, trigger) {
+    const lb = ensureLightbox();
+    lastTriggerEl = trigger || null;
+    const img = lb.querySelector('#lightboxImg');
+    img.src = `${paper.thumb}?v=9`;
+    img.alt = paper.thumbAlt;
+    lb.querySelector('#lightboxTitle').textContent = `${paper.title} (${paper.venue}, ${paper.year})`;
+    let linksHtml = `<a class="paper-link" href="${paper.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(paper.linkLabel)} ↗</a>`;
+    if (paper.extraLink) {
+      linksHtml += '<span class="paper-sep" aria-hidden="true">·</span>';
+      linksHtml += `<a class="paper-link" href="${paper.extraLink.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(paper.extraLink.label)} ↗</a>`;
+    }
+    lb.querySelector('#lightboxLinks').innerHTML = linksHtml;
+    lb.classList.add('open');
+    lb.setAttribute('aria-hidden', 'false');
+    lb.querySelector('.lightbox-close').focus();
+  }
+
+  function closeLightbox() {
+    if (!lightboxEl || !lightboxEl.classList.contains('open')) return;
+    lightboxEl.classList.remove('open');
+    lightboxEl.setAttribute('aria-hidden', 'true');
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+      lastTriggerEl.focus();
+    }
+  }
+
   function render() {
     const filtered = PAPERS.filter(matchesFilter);
 
@@ -330,10 +419,11 @@
       html += `<h2 class="year-heading">${year}</h2>`;
       html += '<ol class="paper-list">';
       for (const p of group) {
+        const paperIdx = PAPERS.indexOf(p);
         html += '<li class="paper-item">';
-        html += `<a class="paper-thumb" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.title)}">`;
-        html += `<img src="${p.thumb}?v=7" alt="${escapeHtml(p.thumbAlt)}" width="560" height="374" decoding="async">`;
-        html += '</a>';
+        html += `<button type="button" class="paper-thumb" data-paper-idx="${paperIdx}" aria-label="Enlarge figure for ${escapeHtml(p.title)}">`;
+        html += `<img src="${p.thumb}?v=9" alt="${escapeHtml(p.thumbAlt)}" width="900" height="600" decoding="async">`;
+        html += '</button>';
         html += '<div class="paper-body">';
         html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
         html += `<div class="paper-summary">${escapeHtml(p.summary)}</div>`;
@@ -356,6 +446,15 @@
     listEl.innerHTML = html;
   }
 
+  listEl.addEventListener('click', function (e) {
+    const btn = e.target.closest('.paper-thumb');
+    if (!btn) return;
+    const idx = Number(btn.dataset.paperIdx);
+    if (!Number.isNaN(idx) && PAPERS[idx]) {
+      openLightbox(PAPERS[idx], btn);
+    }
+  });
+
   for (const btn of filterButtons) {
     btn.addEventListener('click', function () {
       activeFilter = btn.dataset.filter;
@@ -364,6 +463,7 @@
         b.classList.toggle('active', isAct);
         b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
       }
+      syncUrl();
       render();
     });
   }
@@ -371,9 +471,30 @@
   if (searchEl) {
     searchEl.addEventListener('input', function () {
       searchQuery = searchEl.value;
+      syncUrl();
       render();
     });
   }
+
+  // Quiet keyboard shortcuts: '/' focuses search, 'Escape' closes lightbox or blurs search
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (lightboxEl && lightboxEl.classList.contains('open')) {
+        closeLightbox();
+      } else if (document.activeElement === searchEl) {
+        searchEl.blur();
+      }
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === '/' && searchEl) {
+      e.preventDefault();
+      searchEl.focus();
+      searchEl.select();
+    }
+  });
 
   render();
 })();
