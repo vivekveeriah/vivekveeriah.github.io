@@ -301,11 +301,13 @@ body.page-home {
 
 .examples-list {
   display: grid;
-  grid-template-columns: 122px 1fr;
-  gap: 0.42rem 1.1rem;
+  grid-template-columns: max-content 1fr;
+  gap: 0.42rem 1.25rem;
   margin: 0 0 1.85rem;
-  font-size: 1.05rem;
+  font-size: clamp(0.92rem, 1.3vw, 1.04rem);
   line-height: 1.5;
+  width: max-content;
+  max-width: calc(100vw - 48px);
 }
 
 .example-name {
@@ -314,6 +316,7 @@ body.page-home {
 
 .example-desc {
   color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .example-desc a {
@@ -761,7 +764,7 @@ body.page-home {
   .home-content {
     margin-left: 0;
     padding: 8px 0;
-    max-width: 560px;
+    max-width: 680px;
   }
 }
 
@@ -791,9 +794,12 @@ body.page-home {
   .examples-list {
     grid-template-columns: 1fr;
     gap: 0.15rem;
+    width: 100%;
+    font-size: 1.05rem;
   }
 
   .example-desc {
+    white-space: normal;
     margin-bottom: 0.55rem;
     font-size: 1.02rem;
   }
