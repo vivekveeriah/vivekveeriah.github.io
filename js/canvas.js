@@ -1,6 +1,6 @@
 /* ==========================================================================
    Interactive Full-Bleed Home Canvas
-   Modes: Lean 4 (default) · Origami (10 COrigami models) · BB(6) · Atari
+   Modes: Lean 4 (default) · Origami (10 COrigami models) · Chess · BB(6) · Atari
    ========================================================================== */
 
 (function () {
@@ -679,6 +679,9 @@
     targetYaw: 0,
     targetPitch: 0,
     autoOrbit: 0,
+    manualFold: false,
+    scrubbingBar: false,
+    barRect: null,
     errorMsg: '',
 
     async fetchCatalog() {
@@ -1047,6 +1050,8 @@
     init() {
       this.cycleTime = 0;
       this.foldPct = 0;
+      this.manualFold = false;
+      this.scrubbingBar = false;
       this.yawOffset = 0;
       this.pitchOffset = 0;
       this.targetYaw = 0;
@@ -1055,26 +1060,28 @@
     },
 
     update(dt) {
-      this.cycleTime = (this.cycleTime + dt) % 16.5;
-      const u = this.cycleTime / 16.5;
+      if (!this.manualFold) {
+        this.cycleTime = (this.cycleTime + dt) % 16.5;
+        const u = this.cycleTime / 16.5;
 
-      // Smooth 2-stage fold/unfold choreography
-      let pct = 0;
-      if (u < 0.10) {
-        pct = 0;
-      } else if (u < 0.37) {
-        const s = (u - 0.10) / 0.27;
-        pct = 50 * (s * s * (3 - 2 * s));
-      } else if (u < 0.64) {
-        const s = (u - 0.37) / 0.27;
-        pct = 50 + 50 * (s * s * (3 - 2 * s));
-      } else if (u < 0.85) {
-        pct = 100;
-      } else {
-        const s = (u - 0.85) / 0.15;
-        pct = 100 * (1 - s * s * (3 - 2 * s));
+        // Smooth 2-stage fold/unfold choreography
+        let pct = 0;
+        if (u < 0.10) {
+          pct = 0;
+        } else if (u < 0.37) {
+          const s = (u - 0.10) / 0.27;
+          pct = 50 * (s * s * (3 - 2 * s));
+        } else if (u < 0.64) {
+          const s = (u - 0.37) / 0.27;
+          pct = 50 + 50 * (s * s * (3 - 2 * s));
+        } else if (u < 0.85) {
+          pct = 100;
+        } else {
+          const s = (u - 0.85) / 0.15;
+          pct = 100 * (1 - s * s * (3 - 2 * s));
+        }
+        this.foldPct = pct;
       }
-      this.foldPct = pct;
       this.autoOrbit += dt * 0.24;
 
       if (!pointer.down && pointer.inside) {
@@ -1275,6 +1282,69 @@
         );
       }
 
+      // Subtle hairline fold-progress scrubber bar below the 3D sculpture
+      const barW = Math.min(stage.w * 0.54, 224);
+      const barX = stage.cx - barW * 0.5;
+      const barY = stage.mobileSlot ? stage.y + stage.h - 22 : stage.y + stage.h - 26;
+      this.barRect = { x: barX, y: barY, w: barW, padY: 16 };
+
+      const barHovered =
+        this.scrubbingBar ||
+        (pointer.inside &&
+          pointer.x >= barX - 10 &&
+          pointer.x <= barX + barW + 10 &&
+          Math.abs(pointer.y - barY) <= 16);
+
+      const frac = Math.max(0, Math.min(1, this.foldPct / 100));
+      const handleX = barX + barW * frac;
+
+      // Track hairline
+      ctx.beginPath();
+      ctx.moveTo(barX, barY);
+      ctx.lineTo(barX + barW, barY);
+      ctx.strokeStyle = `rgba(${p.inkRgb}, ${barHovered ? 0.28 : 0.16})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 50% uniaxial base center tick
+      const midX = barX + barW * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(midX, barY - 3.5);
+      ctx.lineTo(midX, barY + 3.5);
+      ctx.strokeStyle = `rgba(${p.inkRgb}, 0.26)`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Filled progress segment
+      ctx.beginPath();
+      ctx.moveTo(barX, barY);
+      ctx.lineTo(handleX, barY);
+      ctx.strokeStyle = `rgba(${p.accentRgb}, ${barHovered || this.manualFold ? 0.9 : 0.68})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Handle dot
+      ctx.beginPath();
+      ctx.arc(handleX, barY, barHovered ? 4.4 : 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+      if (barHovered) {
+        ctx.beginPath();
+        ctx.arc(handleX, barY, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.accentRgb}, 0.16)`;
+        ctx.fill();
+      }
+
+      // Quiet monospace milestone ticks under scrubber
+      ctx.font = '400 9px "IBM Plex Mono", monospace';
+      ctx.fillStyle = `rgba(${p.mutedRgb}, ${barHovered || this.manualFold ? 0.8 : 0.52})`;
+      ctx.textAlign = 'left';
+      ctx.fillText('0%', barX, barY + 13);
+      ctx.textAlign = 'center';
+      ctx.fillText(this.manualFold ? 'manual · scroll' : 'base · scroll', midX, barY + 13);
+      ctx.textAlign = 'right';
+      ctx.fillText('100%', barX + barW, barY + 13);
+
       ctx.restore();
 
       const stageLabel =
@@ -1286,9 +1356,34 @@
               ? 'stage 2 · 3D sculpting'
               : '3D sculpted';
       const grid = entry.gridSize ? ` · ${entry.gridSize}×${entry.gridSize}` : '';
+      const modeHint = this.manualFold ? ' · manual' : '';
       setStatus(
-        `<a href="https://www.tomzahavy.com/origami-design/" target="_blank" rel="noopener noreferrer">origami ↗</a> · <span class="status-accent">${this.modelIdx + 1}/${this.catalog.length}</span> ${entry.title}${grid} · ${stageLabel} · ${Math.round(this.foldPct)}%`
+        `<a href="https://www.tomzahavy.com/origami-design/" target="_blank" rel="noopener noreferrer">origami ↗</a> · <span class="status-accent">${this.modelIdx + 1}/${this.catalog.length}</span> ${entry.title}${grid} · ${stageLabel} · ${Math.round(this.foldPct)}%${modeHint}`
       );
+    },
+
+    hitTestBar(clientX, clientY) {
+      if (!this.barRect) return false;
+      const b = this.barRect;
+      return (
+        clientX >= b.x - 10 &&
+        clientX <= b.x + b.w + 10 &&
+        Math.abs(clientY - b.y) <= b.padY
+      );
+    },
+
+    scrubAtClientX(clientX) {
+      if (!this.barRect) return;
+      const b = this.barRect;
+      const t = Math.max(0, Math.min(1, (clientX - b.x) / Math.max(1, b.w)));
+      this.manualFold = true;
+      this.foldPct = t * 100;
+    },
+
+    onWheel(deltaY) {
+      this.manualFold = true;
+      const step = deltaY * 0.085;
+      this.foldPct = Math.max(0, Math.min(100, this.foldPct + step));
     },
 
     onDrag(dx, dy) {
@@ -1300,8 +1395,650 @@
       this.modelIdx = (this.modelIdx + 1) % this.catalog.length;
       this.cycleTime = 0;
       this.foldPct = 0;
+      this.manualFold = false;
+      this.scrubbingBar = false;
       this.lastSolvedPct = -1;
       this.loadModel(this.modelIdx);
+    },
+  };
+
+  /* ========================================================================
+     MODE 3: CHESS — Creative AI-Composed Puzzles (arXiv:2510.23772)
+     Authentic GM-reviewed AlphaZero puzzles with animated key moves & MCTS priors
+     ======================================================================== */
+
+  const CHESS_PUZZLES = [
+    {
+      title: 'Long Queen Retreat',
+      motif: 'double rook sacrifice · a1–h8',
+      toMove: 'w',
+      fen: '1r1r2k1/Q2p1R1p/2p2R2/1p3pB1/1P4q1/8/5K2/8',
+      evalStr: '+M7',
+      moves: [
+        { from: 'f6', to: 'g6', san: '1. Rg6+!', key: true },
+        { from: 'h7', to: 'g6', san: '1... hxg6' },
+        { from: 'a7', to: 'a1', san: '2. Qa1!', key: true },
+        { from: 'g8', to: 'f7', san: '2... Kxf7' },
+        { from: 'a1', to: 'f6', san: '3. Qf6+' },
+        { from: 'f7', to: 'g8', san: '3... Kg8' },
+        { from: 'g5', to: 'h6', san: '4. Bh6' },
+      ],
+      candidates: [
+        { san: '1. Rg6+! … 2. Qa1!', pct: 0.78, best: true },
+        { san: '1. Rf8+?', pct: 0.14, best: false },
+        { san: '1. Qxd7?', pct: 0.08, best: false },
+      ],
+    },
+    {
+      title: 'Under-Promotion Mate',
+      motif: 'smothered mate · knight promo',
+      toMove: 'w',
+      fen: '1q4rk/ppr1PQpp/1b3R2/3R4/1P6/4P3/P5PP/6K1',
+      evalStr: '+9.4',
+      moves: [
+        { from: 'd5', to: 'd8', san: '1. Rd8!', key: true },
+        { from: 'b8', to: 'd8', san: '1... Qxd8' },
+        { from: 'e7', to: 'd8', san: '2. exd8=N!', promo: 'N', key: true },
+      ],
+      candidates: [
+        { san: '1. Rd8! … 2. exd8=N!', pct: 0.83, best: true },
+        { san: '2. exd8=Q?', pct: 0.11, best: false },
+        { san: '1. Rf1?', pct: 0.06, best: false },
+      ],
+    },
+    {
+      title: 'Quiet Rook Sacrifice',
+      motif: 'stalemate trap · counter-threats',
+      toMove: 'b',
+      fen: '6rk/Q7/3q4/5p2/2PP1P2/P5Pr/7P/R4RK1',
+      evalStr: '−6.2',
+      moves: [
+        { from: 'h3', to: 'h2', san: '1... Rxh2!', key: true },
+        { from: 'g1', to: 'h2', san: '2. Kxh2' },
+        { from: 'd6', to: 'h6', san: '2... Qh6+' },
+        { from: 'h2', to: 'g2', san: '3. Kg2' },
+        { from: 'h6', to: 'h4', san: '3... Qh4!', key: true },
+      ],
+      candidates: [
+        { san: '1... Rxh2! … 3... Qh4!', pct: 0.76, best: true },
+        { san: '1... Rxg3+?', pct: 0.16, best: false },
+        { san: '1... Qc6?', pct: 0.08, best: false },
+      ],
+    },
+    {
+      title: 'Deflection & Quiet Push',
+      motif: 'back-rank diversion',
+      toMove: 'w',
+      fen: 'r4r1k/6pp/4Q3/5pN1/p2P1P2/1P5P/q5P1/2R4K',
+      evalStr: '+M6',
+      moves: [
+        { from: 'c1', to: 'c8', san: '1. Rc8!', key: true },
+        { from: 'a2', to: 'b3', san: '1... Qxb3' },
+        { from: 'g5', to: 'f7', san: '2. Nf7+' },
+        { from: 'h8', to: 'g8', san: '2... Kg8' },
+        { from: 'd4', to: 'd5', san: '3. d5!', key: true },
+      ],
+      candidates: [
+        { san: '1. Rc8! … 3. d5!', pct: 0.81, best: true },
+        { san: '1. Nf7+?', pct: 0.13, best: false },
+        { san: '1. Qg6?', pct: 0.06, best: false },
+      ],
+    },
+  ];
+
+  function parseFenBoard(fen) {
+    const board = new Array(64).fill(null);
+    const ranks = fen.split('/');
+    for (let r = 0; r < 8; r++) {
+      let c = 0;
+      const row = ranks[r] || '';
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i];
+        if (ch >= '1' && ch <= '8') {
+          c += parseInt(ch, 10);
+        } else {
+          board[r * 8 + c] = ch;
+          c++;
+        }
+      }
+    }
+    return board;
+  }
+
+  function sqToRC(sq) {
+    const c = sq.charCodeAt(0) - 97; // 'a' -> 0
+    const r = 8 - parseInt(sq[1], 10); // '8' -> 0, '1' -> 7
+    return { r, c, idx: r * 8 + c };
+  }
+
+  // Crisp architectural Staunton-inspired vector silhouettes
+  function drawChessPiece(ctx, code, cx, cy, sq, dark) {
+    const isWhite = code === code.toUpperCase();
+    const type = code.toLowerCase();
+    const s = sq * 0.42;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    const fill = isWhite
+      ? dark ? '#ECEAE0' : '#FFFFFF'
+      : dark ? '#383631' : '#262422';
+    const stroke = isWhite
+      ? dark ? '#100F0F' : '#1E1D1B'
+      : dark ? '#BDB9AE' : '#100F0F';
+    const detailStroke = isWhite
+      ? dark ? 'rgba(16, 15, 15, 0.55)' : 'rgba(30, 29, 27, 0.5)'
+      : dark ? 'rgba(206, 205, 195, 0.52)' : 'rgba(255, 255, 255, 0.36)';
+
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = Math.max(1.15, sq * 0.032);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const drawPlinth = (w) => {
+      ctx.beginPath();
+      ctx.moveTo(-w * s, 0.84 * s);
+      ctx.lineTo(w * s, 0.84 * s);
+      ctx.lineTo(w * 0.88 * s, 0.65 * s);
+      ctx.lineTo(-w * 0.88 * s, 0.65 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    if (type === 'p') {
+      ctx.beginPath();
+      ctx.moveTo(-0.56 * s, 0.72 * s);
+      ctx.quadraticCurveTo(-0.32 * s, 0.15 * s, -0.22 * s, -0.18 * s);
+      ctx.lineTo(0.22 * s, -0.18 * s);
+      ctx.quadraticCurveTo(0.32 * s, 0.15 * s, 0.56 * s, 0.72 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, -0.42 * s, 0.28 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      drawPlinth(0.64);
+    } else if (type === 'r') {
+      ctx.beginPath();
+      ctx.moveTo(-0.56 * s, 0.68 * s);
+      ctx.lineTo(-0.46 * s, -0.32 * s);
+      ctx.lineTo(-0.58 * s, -0.44 * s);
+      ctx.lineTo(-0.58 * s, -0.80 * s);
+      ctx.lineTo(-0.30 * s, -0.80 * s);
+      ctx.lineTo(-0.30 * s, -0.58 * s);
+      ctx.lineTo(-0.14 * s, -0.58 * s);
+      ctx.lineTo(-0.14 * s, -0.80 * s);
+      ctx.lineTo(0.14 * s, -0.80 * s);
+      ctx.lineTo(0.14 * s, -0.58 * s);
+      ctx.lineTo(0.30 * s, -0.58 * s);
+      ctx.lineTo(0.30 * s, -0.80 * s);
+      ctx.lineTo(0.58 * s, -0.80 * s);
+      ctx.lineTo(0.58 * s, -0.44 * s);
+      ctx.lineTo(0.46 * s, -0.32 * s);
+      ctx.lineTo(0.56 * s, 0.68 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-0.44 * s, -0.32 * s);
+      ctx.lineTo(0.44 * s, -0.32 * s);
+      ctx.strokeStyle = detailStroke;
+      ctx.stroke();
+
+      ctx.strokeStyle = stroke;
+      drawPlinth(0.72);
+    } else if (type === 'n') {
+      ctx.beginPath();
+      ctx.moveTo(-0.56 * s, 0.68 * s);
+      ctx.quadraticCurveTo(-0.52 * s, 0.16 * s, -0.14 * s, -0.02 * s);
+      ctx.lineTo(-0.52 * s, 0.08 * s);
+      ctx.quadraticCurveTo(-0.68 * s, -0.02 * s, -0.62 * s, -0.22 * s);
+      ctx.lineTo(-0.22 * s, -0.64 * s);
+      ctx.lineTo(-0.18 * s, -0.86 * s);
+      ctx.lineTo(0.06 * s, -0.68 * s);
+      ctx.quadraticCurveTo(0.58 * s, -0.58 * s, 0.62 * s, 0.02 * s);
+      ctx.quadraticCurveTo(0.62 * s, 0.42 * s, 0.54 * s, 0.68 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle eye dot
+      ctx.beginPath();
+      ctx.arc(-0.20 * s, -0.36 * s, 0.06 * s, 0, Math.PI * 2);
+      ctx.fillStyle = detailStroke;
+      ctx.fill();
+
+      ctx.fillStyle = fill;
+      drawPlinth(0.72);
+    } else if (type === 'b') {
+      ctx.beginPath();
+      ctx.moveTo(-0.54 * s, 0.68 * s);
+      ctx.quadraticCurveTo(-0.42 * s, 0.14 * s, -0.36 * s, -0.18 * s);
+      ctx.quadraticCurveTo(-0.34 * s, -0.56 * s, 0, -0.76 * s);
+      ctx.quadraticCurveTo(0.34 * s, -0.56 * s, 0.36 * s, -0.18 * s);
+      ctx.quadraticCurveTo(0.42 * s, 0.14 * s, 0.54 * s, 0.68 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Mitre diagonal slit
+      ctx.beginPath();
+      ctx.moveTo(-0.12 * s, -0.44 * s);
+      ctx.lineTo(0.18 * s, -0.20 * s);
+      ctx.strokeStyle = detailStroke;
+      ctx.stroke();
+
+      // Finial sphere
+      ctx.strokeStyle = stroke;
+      ctx.beginPath();
+      ctx.arc(0, -0.85 * s, 0.11 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      drawPlinth(0.70);
+    } else if (type === 'q') {
+      ctx.beginPath();
+      ctx.moveTo(-0.56 * s, 0.68 * s);
+      ctx.lineTo(-0.74 * s, -0.44 * s);
+      ctx.lineTo(-0.42 * s, -0.04 * s);
+      ctx.lineTo(-0.38 * s, -0.64 * s);
+      ctx.lineTo(-0.16 * s, -0.10 * s);
+      ctx.lineTo(0, -0.74 * s);
+      ctx.lineTo(0.16 * s, -0.10 * s);
+      ctx.lineTo(0.38 * s, -0.64 * s);
+      ctx.lineTo(0.42 * s, -0.04 * s);
+      ctx.lineTo(0.74 * s, -0.44 * s);
+      ctx.lineTo(0.56 * s, 0.68 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Coronet tips
+      const tips = [
+        [-0.74, -0.49],
+        [-0.38, -0.69],
+        [0, -0.79],
+        [0.38, -0.69],
+        [0.74, -0.49],
+      ];
+      for (const [tx, ty] of tips) {
+        ctx.beginPath();
+        ctx.arc(tx * s, ty * s, 0.08 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      drawPlinth(0.74);
+    } else if (type === 'k') {
+      // Cross finial
+      ctx.beginPath();
+      ctx.moveTo(0, -0.96 * s);
+      ctx.lineTo(0, -0.58 * s);
+      ctx.moveTo(-0.17 * s, -0.80 * s);
+      ctx.lineTo(0.17 * s, -0.80 * s);
+      ctx.lineWidth = Math.max(1.5, sq * 0.045);
+      ctx.stroke();
+      ctx.lineWidth = Math.max(1.15, sq * 0.032);
+
+      // Crown & body
+      ctx.beginPath();
+      ctx.moveTo(-0.56 * s, 0.68 * s);
+      ctx.quadraticCurveTo(-0.76 * s, -0.08 * s, -0.54 * s, -0.42 * s);
+      ctx.quadraticCurveTo(-0.28 * s, -0.64 * s, 0, -0.46 * s);
+      ctx.quadraticCurveTo(0.28 * s, -0.64 * s, 0.54 * s, -0.42 * s);
+      ctx.quadraticCurveTo(0.76 * s, -0.08 * s, 0.56 * s, 0.68 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner center ridge
+      ctx.beginPath();
+      ctx.moveTo(0, -0.44 * s);
+      ctx.lineTo(0, 0.44 * s);
+      ctx.strokeStyle = detailStroke;
+      ctx.stroke();
+
+      ctx.strokeStyle = stroke;
+      drawPlinth(0.74);
+    }
+
+    ctx.restore();
+  }
+
+  const chessMode = {
+    puzzleIdx: 0,
+    board: null,
+    ply: 0,
+    phase: 'pause', // 'pause' -> 'anim' -> 'hold'
+    phaseTimer: 0,
+    animProgress: 0,
+    movingPiece: null,
+    lastFrom: null,
+    lastTo: null,
+    promoFlash: 0,
+
+    init(idx) {
+      if (typeof idx === 'number') {
+        this.puzzleIdx = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
+      }
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+      this.board = parseFenBoard(puz.fen);
+      this.ply = 0;
+      this.phase = 'pause';
+      this.phaseTimer = 0;
+      this.animProgress = 0;
+      this.movingPiece = null;
+      this.lastFrom = null;
+      this.lastTo = null;
+      this.promoFlash = 0;
+    },
+
+    update(dt) {
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+      this.phaseTimer += dt;
+      if (this.promoFlash > 0) {
+        this.promoFlash = Math.max(0, this.promoFlash - dt * 1.4);
+      }
+
+      if (this.phase === 'pause') {
+        const waitDur = this.ply === 0 ? 1.55 : (puz.moves[this.ply] && puz.moves[this.ply].key ? 1.35 : 0.72);
+        if (this.phaseTimer >= waitDur) {
+          if (this.ply < puz.moves.length) {
+            const mv = puz.moves[this.ply];
+            const from = sqToRC(mv.from);
+            this.movingPiece = this.board[from.idx];
+            this.board[from.idx] = null;
+            this.phase = 'anim';
+            this.phaseTimer = 0;
+            this.animProgress = 0;
+          } else {
+            this.phase = 'hold';
+            this.phaseTimer = 0;
+          }
+        }
+      } else if (this.phase === 'anim') {
+        const dur = 0.62;
+        this.animProgress = Math.min(1, this.phaseTimer / dur);
+        if (this.animProgress >= 1) {
+          const mv = puz.moves[this.ply];
+          const from = sqToRC(mv.from);
+          const to = sqToRC(mv.to);
+          this.board[to.idx] = mv.promo || this.movingPiece;
+          if (mv.promo) this.promoFlash = 1;
+          this.movingPiece = null;
+          this.lastFrom = from;
+          this.lastTo = to;
+          this.ply++;
+          this.phase = this.ply >= puz.moves.length ? 'hold' : 'pause';
+          this.phaseTimer = 0;
+        }
+      } else if (this.phase === 'hold') {
+        if (this.phaseTimer >= 3.8) {
+          this.init(this.puzzleIdx + 1);
+        }
+      }
+    },
+
+    render() {
+      const p = palette();
+      const dark = isDark();
+      const stage = getStageRect();
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+
+      const showMcts = !stage.mobileSlot && stage.h > 290;
+      const topPad = stage.mobileSlot ? 18 : 30;
+      const bottomPad = showMcts ? 78 : 16;
+      const availW = stage.w - (stage.compact ? 24 : 44);
+      const availH = stage.h - topPad - bottomPad;
+      const boardSize = Math.max(144, Math.min(availW, availH, 368));
+      const sq = boardSize / 8;
+      const bx = Math.round(stage.cx - boardSize * 0.5);
+      const by = Math.round(stage.y + topPad + Math.max(0, (availH - boardSize) * 0.42));
+
+      ctx.save();
+      if (stage.compact) ctx.globalAlpha = 0.88;
+
+      // Subtle puzzle title & side-to-move dot above board
+      const toMoveColor = puz.toMove === 'w'
+        ? (dark ? '#ECEAE0' : '#FFFFFF')
+        : (dark ? '#383631' : '#242322');
+      ctx.font = '400 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = `rgba(${p.mutedRgb}, 0.82)`;
+      ctx.fillText(
+        `${puz.title.toLowerCase()} · ${puz.motif}`,
+        bx + 12,
+        by - 10,
+        Math.max(80, boardSize - 48)
+      );
+      ctx.beginPath();
+      ctx.arc(bx + 4, by - 13.5, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = toMoveColor;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(${p.inkRgb}, 0.55)`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Eval badge top-right of board
+      ctx.textAlign = 'right';
+      ctx.fillStyle = `rgba(${p.accentRgb}, 0.88)`;
+      ctx.fillText(puz.evalStr, bx + boardSize, by - 10);
+
+      // Draw 8x8 minimalist squares
+      const lightSq = dark ? '#24221F' : '#FAF8F4';
+      const darkSq = dark ? '#1A1917' : '#EAE4DA';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? lightSq : darkSq;
+          ctx.fillRect(bx + c * sq, by + r * sq, sq, sq);
+        }
+      }
+
+      // Highlight last played move squares
+      const lastMv = this.ply > 0 ? puz.moves[this.ply - 1] : null;
+      if (this.lastFrom && this.lastTo) {
+        const tint = lastMv && lastMv.key
+          ? `rgba(${p.accentRgb}, ${dark ? 0.24 : 0.17})`
+          : `rgba(${p.inkRgb}, ${dark ? 0.12 : 0.08})`;
+        ctx.fillStyle = tint;
+        ctx.fillRect(bx + this.lastFrom.c * sq, by + this.lastFrom.r * sq, sq, sq);
+        ctx.fillRect(bx + this.lastTo.c * sq, by + this.lastTo.r * sq, sq, sq);
+      }
+
+      // Highlight upcoming key move origin subtly during pause
+      const nextMv = this.ply < puz.moves.length ? puz.moves[this.ply] : null;
+      if (nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
+        const from = sqToRC(nextMv.from);
+        const pulse = Math.min(1, (this.phaseTimer - 0.35) / 0.45);
+        ctx.fillStyle = `rgba(${p.accentRgb}, ${(pulse * (dark ? 0.22 : 0.15)).toFixed(3)})`;
+        ctx.fillRect(bx + from.c * sq, by + from.r * sq, sq, sq);
+      }
+
+      // Outer 1px architectural frame
+      ctx.strokeStyle = `rgba(${p.inkRgb}, ${dark ? 0.22 : 0.24})`;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, boardSize - 1, boardSize - 1);
+
+      // Subtle rank & file labels inside border squares
+      if (sq >= 26) {
+        ctx.font = '400 8.5px "IBM Plex Mono", monospace';
+        ctx.fillStyle = `rgba(${p.mutedRgb}, 0.55)`;
+        for (let i = 0; i < 8; i++) {
+          ctx.textAlign = 'left';
+          ctx.fillText(String(8 - i), bx + 3, by + i * sq + 10);
+          ctx.textAlign = 'right';
+          ctx.fillText(String.fromCharCode(97 + i), bx + (i + 1) * sq - 3, by + boardSize - 3);
+        }
+      }
+
+      // Terracotta / gold move arrow (shown right before & during a key move, or while holding last key move)
+      let arrowFrom = null;
+      let arrowTo = null;
+      let arrowAlpha = 0;
+      if (nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
+        arrowFrom = sqToRC(nextMv.from);
+        arrowTo = sqToRC(nextMv.to);
+        arrowAlpha = Math.min(0.86, (this.phaseTimer - 0.35) * 1.4);
+      } else if (nextMv && this.phase === 'anim' && nextMv.key) {
+        arrowFrom = sqToRC(nextMv.from);
+        arrowTo = sqToRC(nextMv.to);
+        arrowAlpha = 0.86 * (1 - this.animProgress * 0.45);
+      } else if (lastMv && lastMv.key && this.lastFrom && this.lastTo) {
+        arrowFrom = this.lastFrom;
+        arrowTo = this.lastTo;
+        arrowAlpha = this.phase === 'hold' ? 0.65 : Math.max(0, 0.52 - this.phaseTimer * 0.45);
+      }
+
+      if (arrowFrom && arrowTo && arrowAlpha > 0.02) {
+        const x1 = bx + (arrowFrom.c + 0.5) * sq;
+        const y1 = by + (arrowFrom.r + 0.5) * sq;
+        const x2 = bx + (arrowTo.c + 0.5) * sq;
+        const y2 = by + (arrowTo.r + 0.5) * sq;
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const headLen = Math.max(8, sq * 0.28);
+        const tipX = x2 - Math.cos(ang) * (sq * 0.14);
+        const tipY = y2 - Math.sin(ang) * (sq * 0.14);
+        const shaftEndX = tipX - Math.cos(ang) * headLen * 0.72;
+        const shaftEndY = tipY - Math.sin(ang) * headLen * 0.72;
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(${p.accentRgb}, ${arrowAlpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(${p.accentRgb}, ${arrowAlpha.toFixed(3)})`;
+        ctx.lineWidth = Math.max(2.2, sq * 0.075);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(
+          tipX - headLen * Math.cos(ang - 0.46),
+          tipY - headLen * Math.sin(ang - 0.46)
+        );
+        ctx.lineTo(
+          tipX - headLen * Math.cos(ang + 0.46),
+          tipY - headLen * Math.sin(ang + 0.46)
+        );
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw stationary board pieces
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = this.board[r * 8 + c];
+          if (!piece) continue;
+          drawChessPiece(ctx, piece, bx + (c + 0.5) * sq, by + (r + 0.5) * sq, sq, dark);
+        }
+      }
+
+      // Expanding accent ring on under-promotion landing
+      if (this.promoFlash > 0 && this.lastTo) {
+        const px = bx + (this.lastTo.c + 0.5) * sq;
+        const py = by + (this.lastTo.r + 0.5) * sq;
+        const rad = sq * (0.35 + (1 - this.promoFlash) * 0.52);
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${p.accentRgb}, ${(this.promoFlash * 0.85).toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      // Draw animated moving piece on top
+      if (this.phase === 'anim' && this.movingPiece && nextMv) {
+        const from = sqToRC(nextMv.from);
+        const to = sqToRC(nextMv.to);
+        const t = this.animProgress;
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const mx = bx + (from.c + (to.c - from.c) * ease + 0.5) * sq;
+        const my = by + (from.r + (to.r - from.r) * ease + 0.5) * sq;
+        drawChessPiece(ctx, this.movingPiece, mx, my, sq, dark);
+      }
+
+      // AlphaZero MCTS candidate-move policy bars below board
+      if (showMcts) {
+        const my = by + boardSize + 18;
+        ctx.font = '400 9.2px "IBM Plex Mono", monospace';
+        ctx.fillStyle = `rgba(${p.mutedRgb}, 0.68)`;
+        ctx.textAlign = 'left';
+        ctx.fillText('alphazero mcts policy', bx, my);
+
+        ctx.textAlign = 'right';
+        const stepTag = this.ply === 0
+          ? 'searching…'
+          : this.phase === 'hold'
+            ? 'solved ✓'
+            : `ply ${this.ply}/${puz.moves.length}`;
+        ctx.fillStyle = this.phase === 'hold' ? p.accent : `rgba(${p.mutedRgb}, 0.68)`;
+        ctx.fillText(stepTag, bx + boardSize, my);
+
+        const rowH = 15;
+        const labelW = Math.min(138, boardSize * 0.44);
+        const pctW = 30;
+        const trackX = bx + labelW + 8;
+        const trackW = Math.max(40, boardSize - labelW - pctW - 14);
+        const reveal = this.ply > 0 ? 1 : Math.min(1, 0.35 + this.phaseTimer * 0.48);
+
+        for (let i = 0; i < puz.candidates.length; i++) {
+          const cand = puz.candidates[i];
+          const ry = my + 14 + i * rowH;
+
+          ctx.textAlign = 'left';
+          ctx.font = cand.best
+            ? '500 9.5px "IBM Plex Mono", monospace'
+            : '400 9.2px "IBM Plex Mono", monospace';
+          ctx.fillStyle = cand.best
+            ? `rgba(${p.accentRgb}, 0.94)`
+            : `rgba(${p.mutedRgb}, 0.72)`;
+          ctx.fillText(cand.san, bx, ry);
+
+          // Track hairline
+          const ty = ry - 3.2;
+          ctx.fillStyle = `rgba(${p.inkRgb}, 0.08)`;
+          ctx.fillRect(trackX, ty, trackW, 3.2);
+
+          // Animated bar fill
+          const fillW = trackW * cand.pct * reveal;
+          ctx.fillStyle = cand.best
+            ? `rgba(${p.accentRgb}, 0.85)`
+            : `rgba(${p.inkRgb}, 0.28)`;
+          ctx.fillRect(trackX, ty, fillW, 3.2);
+
+          // Percentage readout
+          ctx.textAlign = 'right';
+          ctx.font = '400 9px "IBM Plex Mono", monospace';
+          ctx.fillStyle = cand.best
+            ? `rgba(${p.accentRgb}, 0.9)`
+            : `rgba(${p.mutedRgb}, 0.62)`;
+          ctx.fillText(`${Math.round(cand.pct * 100)}%`, bx + boardSize, ry);
+        }
+      }
+
+      ctx.restore();
+
+      // Build clean status notation readout
+      const played = puz.moves.slice(0, this.ply).map((m, idx) =>
+        idx === this.ply - 1 && m.key ? `<span class="status-accent">${m.san}</span>` : m.san
+      );
+      const lineStr = played.length > 0
+        ? played.join(' ')
+        : `${puz.toMove === 'w' ? 'white' : 'black'} to move`;
+      setStatus(
+        `<a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">chess ↗</a> · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}`
+      );
+    },
+
+    onClick() {
+      this.init(this.puzzleIdx + 1);
     },
   };
 
@@ -2230,6 +2967,7 @@
   const modes = {
     lean: leanMode,
     origami: origamiMode,
+    chess: chessMode,
     bb6: bb6Mode,
     atari: atariMode,
   };
@@ -2257,7 +2995,7 @@
     });
   }
 
-  // Prose-linked hover preview on Home (AlphaProof -> Lean 4, Busy Beavers -> BB(6), Origami Design -> Origami)
+  // Prose-linked hover preview on Home (AlphaProof -> Lean 4, Busy Beavers -> BB(6), Origami -> Origami, Chess -> Chess)
   const linkedLinks = document.querySelectorAll('[data-canvas-mode]');
   for (const el of linkedLinks) {
     el.addEventListener('mouseenter', function () {
@@ -2276,8 +3014,8 @@
     });
   }
 
-  // Quiet keyboard shortcuts on Home: 1–4 switch canvas mode, Space cycles active demo
-  const KEY_TO_MODE = { '1': 'lean', '2': 'origami', '3': 'bb6', '4': 'atari' };
+  // Quiet keyboard shortcuts on Home: 1–5 switch canvas mode, Space cycles active demo
+  const KEY_TO_MODE = { '1': 'lean', '2': 'origami', '3': 'chess', '4': 'bb6', '5': 'atari' };
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) || '';
@@ -2290,7 +3028,7 @@
     }
   });
 
-  // Pointer listeners on canvas (distinguish clean click vs drag-orbit)
+  // Pointer listeners on canvas (distinguish clean click, drag-orbit, and Origami fold bar scrub)
   canvas.addEventListener('pointerdown', function (e) {
     pointer.down = true;
     pointer.dragging = false;
@@ -2299,7 +3037,14 @@
     pointer.lastX = e.clientX;
     pointer.lastY = e.clientY;
     if (activeMode === 'origami') {
-      canvas.style.cursor = 'grabbing';
+      if (origamiMode.hitTestBar(e.clientX, e.clientY)) {
+        origamiMode.scrubbingBar = true;
+        pointer.dragging = true;
+        origamiMode.scrubAtClientX(e.clientX);
+        canvas.style.cursor = 'ew-resize';
+      } else {
+        canvas.style.cursor = 'grabbing';
+      }
     }
   });
 
@@ -2311,6 +3056,10 @@
     pointer.inside = true;
 
     if (pointer.down) {
+      if (activeMode === 'origami' && origamiMode.scrubbingBar) {
+        origamiMode.scrubAtClientX(e.clientX);
+        return;
+      }
       const dx = e.clientX - pointer.lastX;
       const dy = e.clientY - pointer.lastY;
       pointer.lastX = e.clientX;
@@ -2321,18 +3070,22 @@
       if (activeMode === 'origami' && pointer.dragging) {
         origamiMode.onDrag(dx, dy);
       }
+    } else if (activeMode === 'origami') {
+      canvas.style.cursor = origamiMode.hitTestBar(e.clientX, e.clientY) ? 'ew-resize' : 'grab';
     }
   });
 
   window.addEventListener('pointerup', function (e) {
     if (!pointer.down) return;
     const wasDragging = pointer.dragging;
+    const wasScrubbing = origamiMode.scrubbingBar;
     pointer.down = false;
     pointer.dragging = false;
+    origamiMode.scrubbingBar = false;
     if (activeMode === 'origami') {
-      canvas.style.cursor = 'grab';
+      canvas.style.cursor = origamiMode.hitTestBar(e.clientX, e.clientY) ? 'ew-resize' : 'grab';
     }
-    if (!wasDragging && e.target === canvas) {
+    if (!wasDragging && !wasScrubbing && e.target === canvas) {
       modes[activeMode].onClick();
     }
   });
@@ -2340,6 +3093,22 @@
   window.addEventListener('pointerleave', function () {
     pointer.inside = false;
   });
+
+  // Mouse wheel scrubs Origami fold percentage 0% <-> 100%
+  canvas.addEventListener(
+    'wheel',
+    function (e) {
+      if (activeMode !== 'origami') return;
+      // Only hijack page scroll on mobile if pointer is inside the mobile canvas slot
+      if (W <= 640 && mobileSlotEl) {
+        const r = mobileSlotEl.getBoundingClientRect();
+        if (e.clientY < r.top || e.clientY > r.bottom) return;
+      }
+      e.preventDefault();
+      origamiMode.onWheel(e.deltaY);
+    },
+    { passive: false }
+  );
 
   // Main animation loop
   function frame(now) {

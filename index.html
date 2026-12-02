@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vivek Veeriah</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFFFFF'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23100F0F'%3EV%3C/text%3E%3Ccircle cx='50' cy='46' r='3.5' fill='%23A64B2A'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#FFFFFF">
+  <link id="siteFavicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFFFFF'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23100F0F'%3EV%3C/text%3E%3Ccircle cx='50' cy='46' r='3.5' fill='%23A64B2A'/%3E%3C/svg%3E">
   <meta name="description" content="Vivek Veeriah — Research Scientist at Google DeepMind working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Vivek Veeriah">
@@ -19,15 +20,50 @@
   <meta name="twitter:title" content="Vivek Veeriah">
   <meta name="twitter:description" content="Research Scientist at Google DeepMind working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.">
   <meta name="twitter:image" content="https://vivekveeriah.github.io/assets/og-card.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Vivek Veeriah",
+    "url": "https://vivekveeriah.github.io/",
+    "jobTitle": "Research Scientist",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Google DeepMind",
+      "url": "https://deepmind.google/"
+    },
+    "alumniOf": [
+      {
+        "@type": "CollegeOrUniversity",
+        "name": "University of Michigan",
+        "url": "https://umich.edu/"
+      },
+      {
+        "@type": "CollegeOrUniversity",
+        "name": "University of Alberta",
+        "url": "https://www.ualberta.ca/"
+      }
+    ],
+    "sameAs": [
+      "https://scholar.google.com/citations?user=1ySfO9MAAAAJ&hl=en",
+      "https://x.com/vivek_veeriah",
+      "https://www.linkedin.com/in/vivkjv/"
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
   <script>
     (function () {
       try {
         if (localStorage.getItem('vv-theme') === 'dark') {
           document.documentElement.setAttribute('data-theme', 'dark');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#100F0F');
+          var ic = document.getElementById('siteFavicon');
+          if (ic) ic.setAttribute('href', "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23100F0F'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23ECEAE0'%3EV%3C/text%3E%3Ccircle cx='50' cy='46' r='3.5' fill='%23D0A215'/%3E%3C/svg%3E");
         }
       } catch (_) {}
     })();
@@ -81,7 +117,7 @@
         </div>
 
         <div class="example-name">
-          <a href="https://arxiv.org/abs/2510.23881" target="_blank" rel="noopener noreferrer">Chess</a>
+          <a href="https://arxiv.org/abs/2510.23881" target="_blank" rel="noopener noreferrer" data-canvas-mode="chess">Chess</a>
         </div>
         <div class="example-desc">
           Composing creative puzzles and diverse play with AlphaZero
@@ -109,13 +145,15 @@
       <span class="sep" aria-hidden="true">·</span>
       <button id="modeOrigami" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="origami" title="Origami (2)">Origami</button>
       <span class="sep" aria-hidden="true">·</span>
-      <button id="modeBB6" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="bb6" title="BB(6) (3)">BB(6)</button>
+      <button id="modeChess" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="chess" title="Chess (3)">Chess</button>
       <span class="sep" aria-hidden="true">·</span>
-      <button id="modeAtari" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="atari" title="Atari (4)">Atari</button>
+      <button id="modeBB6" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="bb6" title="BB(6) (4)">BB(6)</button>
+      <span class="sep" aria-hidden="true">·</span>
+      <button id="modeAtari" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="atari" title="Atari (5)">Atari</button>
     </div>
   </div>
 
-  <script src="js/theme.js?v=9"></script>
-  <script src="js/canvas.js?v=9"></script>
+  <script src="js/theme.js?v=10"></script>
+  <script src="js/canvas.js?v=10"></script>
 </body>
 </html>
