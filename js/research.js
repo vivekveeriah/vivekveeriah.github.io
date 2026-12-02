@@ -1,11 +1,13 @@
 /* ==========================================================================
-   Research Publications — Unified Year-Grouped List, Category Filters & Search
+   Research Publications — Unified Year-Grouped List, Thumbnails, Filters & Search
    ========================================================================== */
 
 (function () {
   const PAPERS = [
     {
       year: 2026,
+      thumb: 'assets/papers/bb6.webp',
+      thumbAlt: 'Busy Beaver BB(6) autonomous discovery pipeline',
       title: 'At the Limits of Computability: Steps Towards Autonomous AI Discovery on the Busy Beaver Frontier',
       summary: 'A Gemini-based agentic pipeline that autonomously discovers and formally verifies Collatz-like accelerations in Lean for eleven unresolved BB(6) Turing machines.',
       authors: 'Marco Dos Santos, Vivek Veeriah, Alex Havrilla, Andrew Bolt, Goran Zuzic, Satinder Singh, Tom Zahavy',
@@ -18,6 +20,8 @@
     },
     {
       year: 2026,
+      thumb: 'assets/papers/corigami.webp',
+      thumbAlt: 'COrigami Golden Eagle 3D folded sculpture',
       title: 'COrigami: An AI Pipeline for Co-Designing Flat-Foldable Visually Recognisable Origami',
       summary: 'An end-to-end AI pipeline that generates flat-foldable, visually recognisable origami crease patterns and 3D sculpted forms from natural language.',
       authors: 'Tom Zahavy, Shaobo Hou, Thomas Tumiel, James Doran, Francesco Faccio, Xidong Feng, Alex Havrilla, Igor Khytryi, Chenglei Li, Lisa Schut, Vivek Veeriah, Arijan Abrashi, Michał Kosmulski, Robert J. Lang, Nick Robinson, Brandon Wong, Marcus Chiam, Gloria Fang, Satinder Singh',
@@ -31,6 +35,8 @@
     },
     {
       year: 2025,
+      thumb: 'assets/papers/alphaproof.webp',
+      thumbAlt: 'AlphaProof IMO 2024 silver-medal score distribution',
       title: 'Olympiad-level formal mathematical reasoning with reinforcement learning',
       summary: 'Introduces AlphaProof, an AlphaZero-inspired RL prover with Test-Time RL in Lean that achieved silver-medal performance at IMO 2024.',
       authors: 'Thomas Hubert, Rishi Mehta, Laurent Sartran, Miklós Z. Horváth, Goran Žužić, Eric Wieser, Aja Huang, Julian Schrittwieser, Yannick Schroecker, Hussain Masoom, Ottavia Bertolli, Tom Zahavy, Amol Mandhane, Jessica Yung, Iuliya Beloshapka, Borja Ibarz, Vivek Veeriah, Lei Yu, Oliver Nash, Paul Lezeau, Salvatore Mercuri, Calle Sönne, Bhavik Mehta, Alex Davies, Daniel Zheng, Fabian Pedregosa, Yin Li, Ingrid von Glehn, Mark Rowland, Samuel Albanie, Ameya Velingker, Simon Schmitt, Edward Lockhart, Henryk Michalewski, Nicolas Sonnerat, Demis Hassabis, Pushmeet Kohli, David Silver',
@@ -43,6 +49,8 @@
     },
     {
       year: 2025,
+      thumb: 'assets/papers/chess_puzzles.webp',
+      thumbAlt: 'RL framework for generating creative chess puzzles',
       title: 'Generating Creative Chess Puzzles',
       summary: 'An RL framework driven by chess engine search statistics to generate unique, aesthetic, and counter-intuitive puzzles rated above book compositions.',
       authors: 'Xidong Feng, Vivek Veeriah, Marcus Chiam, Michael Dennis, Ryan Pachauri, Thomas Tumiel, Federico Barbero, Johan Obando-Ceron, Jiaxin Shi, Satinder Singh, Shaobo Hou, Nenad Tomašev, Tom Zahavy',
@@ -55,6 +63,8 @@
     },
     {
       year: 2025,
+      thumb: 'assets/papers/chess_review.webp',
+      thumbAlt: 'AI-composed chess puzzle from Expert Review',
       title: 'Evaluating In Silico Creativity: An Expert Review of AI Chess Compositions',
       summary: 'An expert review of curated AI-generated chess compositions evaluated by IM Amatzia Avni, GM Jonathan Levitt, and GM Matthew Sadler.',
       authors: 'Vivek Veeriah, Federico Barbero, Marcus Chiam, Xidong Feng, Michael Dennis, Ryan Pachauri, Thomas Tumiel, Johan Obando-Ceron, Jiaxin Shi, Shaobo Hou, Satinder Singh, Nenad Tomašev, Tom Zahavy',
@@ -67,6 +77,8 @@
     },
     {
       year: 2025,
+      thumb: 'assets/papers/auginsert.webp',
+      thumbAlt: 'AugInsert multisensory visual-force assembly pipeline',
       title: 'AugInsert: Learning Robust Visual-Force Policies via Data Augmentation for Object Assembly Tasks',
       summary: 'A factor-based robustness benchmark and multisensory visual-force data augmentation method for contact-rich robotic peg-in-hole assembly.',
       authors: 'Ryan Diaz, Adam Imdieke, Vivek Veeriah, Karthik Desingh',
@@ -79,6 +91,8 @@
     },
     {
       year: 2023,
+      thumb: 'assets/papers/diversifying_ai.webp',
+      thumbAlt: 'Diversifying AI diverse AlphaZero agents in chess',
       title: 'Diversifying AI: Towards Creative Chess with AlphaZero',
       summary: 'Extends AlphaZero into a behaviorally diverse latent-conditioned league with sub-additive planning, solving twice as many challenging chess puzzles.',
       authors: 'Tom Zahavy, Vivek Veeriah, Shaobo Hou, Kevin Waugh, Matthew Lai, Edouard Leurent, Nenad Tomašev, Lisa Schut, Demis Hassabis, Satinder Singh',
@@ -91,6 +105,8 @@
     },
     {
       year: 2023,
+      thumb: 'assets/papers/reload.webp',
+      thumbAlt: 'ReLOAD last-iterate convergence in constrained MDPs',
       title: 'ReLOAD: Reinforcement Learning with Optimistic Ascent-Descent for Last-Iterate Convergence in Constrained MDPs',
       summary: 'Introduces optimistic ascent-descent for constrained reinforcement learning with guaranteed last-iterate convergence in discrete and continuous MDPs.',
       authors: 'Ted Moskovitz, Brendan O’Donoghue, Vivek Veeriah, Sebastian Flennerhag, Satinder Singh, Tom Zahavy',
@@ -103,6 +119,8 @@
     },
     {
       year: 2022,
+      thumb: 'assets/papers/grasp.webp',
+      thumbAlt: 'GrASP gradient-based affordance selection for tree search',
       title: 'GrASP: Gradient-Based Affordance Selection for Planning',
       summary: 'Computes gradients through tree-search planning to learn which continuous actions and options to consider when planning with learned models.',
       authors: 'Vivek Veeriah, Zeyu Zheng, Richard Lewis, Satinder Singh',
@@ -115,6 +133,8 @@
     },
     {
       year: 2021,
+      thumb: 'assets/papers/modac.webp',
+      thumbAlt: 'MODAC hierarchical manager-worker option discovery architecture',
       title: 'Discovery of Options via Meta-Learned Subgoals (MODAC)',
       summary: 'A meta-gradient manager-worker approach that discovers reusable, temporally extended options and their subgoal rewards directly from multi-task RL experience.',
       authors: 'Vivek Veeriah, Tom Zahavy, Matteo Hessel, Zhongwen Xu, Junhyuk Oh, Iurii Kemaev, Hado van Hasselt, David Silver, Satinder Singh',
@@ -127,6 +147,8 @@
     },
     {
       year: 2020,
+      thumb: 'assets/papers/stac.webp',
+      thumbAlt: 'STAC Self-Tuning Actor-Critic empirical comparison',
       title: 'A Self-Tuning Actor-Critic Algorithm (STAC)',
       summary: 'Uses online meta-gradient descent to automatically self-tune differentiable actor-critic hyperparameters, discover auxiliary tasks, and improve off-policy learning.',
       authors: 'Tom Zahavy, Zhongwen Xu, Vivek Veeriah, Matteo Hessel, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh',
@@ -139,6 +161,8 @@
     },
     {
       year: 2020,
+      thumb: 'assets/papers/practice.webp',
+      thumbAlt: 'Practice-match intrinsic reward meta-learning architecture',
       title: 'How Should an Agent Practice?',
       summary: 'Meta-learns intrinsic rewards during extrinsic-reward-free practice periods so agents acquire skills that transfer to evaluation matches.',
       authors: 'Janarthanan Rajendran, Richard Lewis, Vivek Veeriah, Honglak Lee, Satinder Singh',
@@ -151,6 +175,8 @@
     },
     {
       year: 2019,
+      thumb: 'assets/papers/useful_questions.webp',
+      thumbAlt: 'Discovery of useful GVF questions as auxiliary tasks',
       title: 'Discovery of Useful Questions as Auxiliary Tasks',
       summary: 'Uses non-myopic meta-gradients to discover General Value Function (GVF) questions whose auxiliary predictions induce stronger RL representations.',
       authors: 'Vivek Veeriah, Matteo Hessel, Zhongwen Xu, Richard Lewis, Janarthanan Rajendran, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh',
@@ -163,6 +189,8 @@
     },
     {
       year: 2018,
+      thumb: 'assets/papers/many_goals.webp',
+      thumbAlt: 'Many-Goals RL visual two-room mastery domain',
       title: 'Many-Goals Reinforcement Learning',
       summary: 'Extends all-goals off-policy updating to deep RL for visual goal mastery, unsupervised pre-training, and auxiliary representation learning.',
       authors: 'Vivek Veeriah, Junhyuk Oh, Satinder Singh',
@@ -175,6 +203,8 @@
     },
     {
       year: 2018,
+      thumb: 'assets/papers/tidbd.webp',
+      thumbAlt: 'TIDBD adaptive temporal-difference step-size error curves',
       title: 'TIDBD: Adapting Temporal-difference Step-sizes Through Stochastic Meta-descent',
       summary: 'Generalizes Incremental Delta-Bar-Delta to temporal-difference learning, adapting per-feature step sizes online via stochastic meta-descent.',
       authors: 'Alex Kearney, Vivek Veeriah, Jaden B. Travnik, Richard S. Sutton, Patrick M. Pilarski',
@@ -187,6 +217,8 @@
     },
     {
       year: 2017,
+      thumb: 'assets/papers/crossprop.webp',
+      thumbAlt: 'Crossprop continual representation learning curves',
       title: 'Crossprop: Learning Representations by Stochastic Meta-Gradient Descent in Neural Networks',
       summary: 'An online meta-gradient algorithm that learns and reuses generalizable hidden-unit representations across continual learning tasks.',
       authors: 'Vivek Veeriah, Shangtong Zhang, Richard S. Sutton',
@@ -199,6 +231,8 @@
     },
     {
       year: 2016,
+      thumb: 'assets/papers/face_valuing.webp',
+      thumbAlt: 'Face Valuing interactive RL facial expression system diagram',
       title: 'Face Valuing: Training User Interfaces with Facial Expressions and Reinforcement Learning',
       summary: 'Learns a value function from a user’s facial expressions so interactive interfaces rapidly adapt to changing preferences with minimal explicit feedback.',
       authors: 'Vivek Veeriah, Patrick M. Pilarski, Richard S. Sutton',
@@ -211,6 +245,8 @@
     },
     {
       year: 2015,
+      thumb: 'assets/papers/drnn.webp',
+      thumbAlt: 'Differential Recurrent Neural Network (dRNN) cell architecture',
       title: 'Differential Recurrent Neural Networks for Action Recognition (dRNN)',
       summary: 'Introduces Derivative of States (DoS) differential gating for LSTMs to capture salient spatio-temporal motion dynamics in 2D and 3D action recognition.',
       authors: 'Vivek Veeriah, Naifan Zhuang, Guo-Jun Qi',
@@ -295,6 +331,10 @@
       html += '<ol class="paper-list">';
       for (const p of group) {
         html += '<li class="paper-item">';
+        html += `<a class="paper-thumb" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.title)}">`;
+        html += `<img src="${p.thumb}" alt="${escapeHtml(p.thumbAlt)}" width="360" height="240" decoding="async">`;
+        html += '</a>';
+        html += '<div class="paper-body">';
         html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
         html += `<div class="paper-summary">${escapeHtml(p.summary)}</div>`;
         html += `<div class="paper-authors">${formatAuthors(p.authors)}</div>`;
@@ -306,6 +346,7 @@
           html += '<span class="paper-sep" aria-hidden="true">·</span>';
           html += `<a class="paper-link" href="${p.extraLink.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.extraLink.label)}</a>`;
         }
+        html += '</div>';
         html += '</div>';
         html += '</li>';
       }
