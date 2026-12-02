@@ -26,6 +26,7 @@
       selected: true,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2606.26299',
+      extraLink: { label: 'web', url: 'https://www.tomzahavy.com/origami-design/' },
       keywords: 'origami design crease patterns flat foldable',
     },
     {
@@ -301,6 +302,10 @@
         html += `<span class="paper-venue">${escapeHtml(p.venue)}</span>`;
         html += '<span class="paper-sep" aria-hidden="true">·</span>';
         html += `<a class="paper-link" href="${p.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.linkLabel)}</a>`;
+        if (p.extraLink) {
+          html += '<span class="paper-sep" aria-hidden="true">·</span>';
+          html += `<a class="paper-link" href="${p.extraLink.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.extraLink.label)}</a>`;
+        }
         html += '</div>';
         html += '</li>';
       }

@@ -1269,7 +1269,7 @@
               : '3D sculpted';
       const grid = entry.gridSize ? ` · ${entry.gridSize}×${entry.gridSize}` : '';
       setStatus(
-        `origami · <span class="status-accent">${this.modelIdx + 1}/${this.catalog.length}</span> ${entry.title}${grid} · ${stageLabel} · ${Math.round(this.foldPct)}%`
+        `<a href="https://www.tomzahavy.com/origami-design/" target="_blank" rel="noopener noreferrer">origami ↗</a> · <span class="status-accent">${this.modelIdx + 1}/${this.catalog.length}</span> ${entry.title}${grid} · ${stageLabel} · ${Math.round(this.foldPct)}%`
       );
     },
 

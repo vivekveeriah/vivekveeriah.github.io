@@ -369,6 +369,17 @@ body.page-home {
   color: var(--accent);
 }
 
+.canvas-status a {
+  pointer-events: auto;
+  color: var(--ink-muted);
+  text-decoration-color: var(--rule-strong);
+}
+
+.canvas-status a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
 .canvas-switcher {
   display: inline-flex;
   align-items: center;
