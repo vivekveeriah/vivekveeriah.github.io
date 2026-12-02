@@ -422,7 +422,7 @@
 
       // Subtle theorem header watermark at top of focal tree
       const rootPos = this.nodeXY(this.nodes[0], stage);
-      ctx.font = '400 10.5px "JetBrains Mono", monospace';
+      ctx.font = '400 10.5px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = `rgba(${p.mutedRgb}, 0.55)`;
       ctx.fillText(thm.goal, stage.cx, Math.max(stage.y + 8, rootPos.y - 22));
@@ -473,7 +473,7 @@
       }
 
       // Draw nodes and whispered Lean 4 tactics
-      ctx.font = '400 10px "JetBrains Mono", monospace';
+      ctx.font = '400 10px "IBM Plex Mono", monospace';
       for (let i = 0; i < this.nodes.length; i++) {
         const node = this.nodes[i];
         const pos = this.nodeXY(node, stage);
@@ -533,8 +533,8 @@
             const ly = isRoot ? pos.y - 10 : pos.y + 3.5;
 
             ctx.font = lit
-              ? '500 10.5px "JetBrains Mono", monospace'
-              : '400 9.8px "JetBrains Mono", monospace';
+              ? '500 10.5px "IBM Plex Mono", monospace'
+              : '400 9.8px "IBM Plex Mono", monospace';
             ctx.fillStyle = lit
               ? `rgba(${p.accentRgb}, ${labelAlpha})`
               : `rgba(${p.inkRgb}, ${labelAlpha})`;
@@ -548,7 +548,7 @@
         const leaf = this.nodes[this.spineNodeIds[this.spineNodeIds.length - 1]];
         const pos = this.nodeXY(leaf, stage);
         const qedAlpha = Math.min(1, (this.verifyProgress - 0.92) / 0.08);
-        ctx.font = '500 11.5px "JetBrains Mono", monospace';
+        ctx.font = '500 11.5px "IBM Plex Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = `rgba(${p.accentRgb}, ${qedAlpha})`;
         ctx.fillText('no goals ✓', pos.x, pos.y + 22);
@@ -1498,14 +1498,14 @@
         ctx.fill();
 
         const stChar = String.fromCharCode(65 + last.state);
-        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.font = '500 10px "IBM Plex Mono", monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = p.accent;
         ctx.fillText(stChar, hx + 8, hy + 3.5);
       }
 
       // Subtle TNF header above ribbon
-      ctx.font = '400 10px "JetBrains Mono", monospace';
+      ctx.font = '400 10px "IBM Plex Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillStyle = `rgba(${p.mutedRgb}, 0.62)`;
       ctx.fillText(
@@ -1969,7 +1969,7 @@
       ctx.strokeRect(ax, ay, arenaW, arenaH);
 
       // Subtle game title & score above frame
-      ctx.font = '400 10px "JetBrains Mono", monospace';
+      ctx.font = '400 10px "IBM Plex Mono", monospace';
       ctx.fillStyle = `rgba(${p.mutedRgb}, 0.72)`;
       ctx.textAlign = 'left';
       ctx.fillText(
@@ -2184,7 +2184,7 @@
         ctx.fill();
       }
 
-      ctx.font = '400 9.5px "JetBrains Mono", monospace';
+      ctx.font = '400 9.5px "IBM Plex Mono", monospace';
       ctx.fillStyle = `rgba(${p.mutedRgb}, 0.72)`;
       ctx.textAlign = 'left';
       ctx.fillText('V(s)', ax, sy + 10);

@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
     rel="stylesheet"
   />
   <style>
@@ -48,8 +48,9 @@
   --border: rgba(16, 15, 15, 0.11);
   --border-strong: rgba(16, 15, 15, 0.25);
 
-  --font-serif: 'EB Garamond', Garamond, 'Hoefler Text', Georgia, 'Times New Roman', serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --max-width: 780px;
   --transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -94,8 +95,9 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-serif);
-  font-size: 19px;
-  line-height: 1.65;
+  font-size: 17.5px;
+  line-height: 1.66;
+  font-optical-sizing: auto;
   overflow-x: hidden;
   transition: background-color 260ms ease, color 260ms ease;
 }
@@ -314,10 +316,12 @@ body:not([data-view="home"]) .brand-mark {
 }
 
 .home-title {
-  font-size: clamp(2.4rem, 5vw, 3.25rem);
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 30, 'WONK' 0;
+  font-size: clamp(2.35rem, 4.6vw, 3.05rem);
   font-weight: 400;
   line-height: 1.12;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   margin: 0 0 18px;
   color: var(--ink-strong);
 }
@@ -487,9 +491,11 @@ body:not([data-view="home"]) .canvas-controls {
 }
 
 .page-title {
-  font-size: 2.1rem;
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 30, 'WONK' 0;
+  font-size: 2.15rem;
   font-weight: 400;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   margin: 12px 0 28px;
   color: var(--ink-strong);
 }
@@ -508,6 +514,8 @@ body:not([data-view="home"]) .canvas-controls {
 }
 
 .section-heading {
+  font-family: var(--font-display);
+  font-variation-settings: 'SOFT' 30, 'WONK' 0;
   font-size: 1.35rem;
   font-weight: 400;
   color: var(--ink-strong);
@@ -1837,7 +1845,7 @@ window.CORIGAMI_MODELS = [{"slug":"golden-eagle","title":"Golden Eagle","subtitl
       ctx.lineWidth = 1 * DPR;
       ctx.stroke();
 
-      ctx.font = `${10 * DPR}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `${10 * DPR}px "IBM Plex Mono", ui-monospace, monospace`;
       ctx.fillStyle = `rgba(${pal.fg}, ${0.28 * fadeOut})`;
       ctx.textAlign = goalNode.x > W * 0.65 ? "right" : "left";
       const gx = goalNode.x + (goalNode.x > W * 0.65 ? -14 : 14) * DPR;
@@ -1845,7 +1853,7 @@ window.CORIGAMI_MODELS = [{"slug":"golden-eagle","title":"Golden Eagle","subtitl
     }
 
     // Search tree branches
-    ctx.font = `${9.5 * DPR}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.font = `${9.5 * DPR}px "IBM Plex Mono", ui-monospace, monospace`;
     ctx.textAlign = "left";
     for (let i = 1; i < nodes.length; i++) {
       const n = nodes[i];
@@ -1887,7 +1895,7 @@ window.CORIGAMI_MODELS = [{"slug":"golden-eagle","title":"Golden Eagle","subtitl
       ctx.lineWidth = 1.65 * DPR;
       ctx.stroke();
 
-      ctx.font = `${10 * DPR}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `${10 * DPR}px "IBM Plex Mono", ui-monospace, monospace`;
       let lastLabelX = -1e9;
       let lastLabelY = -1e9;
 
@@ -2594,7 +2602,7 @@ window.CORIGAMI_MODELS = [{"slug":"golden-eagle","title":"Golden Eagle","subtitl
       ctx.lineWidth = 1.1 * DPR;
       ctx.stroke();
 
-      ctx.font = `${8.5 * DPR}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `${8.5 * DPR}px "IBM Plex Mono", ui-monospace, monospace`;
       ctx.textAlign = "left";
       ctx.fillStyle = `rgba(${pal.fg}, 0.32)`;
       ctx.fillText("V(s)", box.x, sy - sh * 0.65);
@@ -2798,7 +2806,7 @@ window.CORIGAMI_MODELS = [{"slug":"golden-eagle","title":"Golden Eagle","subtitl
     ctx.restore();
 
     // Minimalist scoreboard
-    ctx.font = `${18 * DPR}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.font = `${18 * DPR}px "IBM Plex Mono", ui-monospace, monospace`;
     ctx.textAlign = "center";
     ctx.fillStyle = `rgba(${pal.fg}, 0.16)`;
     ctx.fillText(String(st.scoreL), box.x + box.w * 0.42, box.y + 34 * DPR);
