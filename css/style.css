@@ -261,9 +261,9 @@ body.page-home {
 .home-content {
   position: relative;
   width: 100%;
-  max-width: 624px;
-  margin-left: clamp(0px, 7.5vw, 128px);
-  padding: 24px 28px 24px 0;
+  max-width: 656px;
+  margin-left: clamp(0px, 6.5vw, 118px);
+  padding: 24px 20px 24px 0;
   pointer-events: none;
 }
 
@@ -296,14 +296,15 @@ body.page-home {
   line-height: 1.66;
   color: var(--ink);
   margin-bottom: 0;
+  max-width: 556px;
 }
 
 .examples-list {
   display: grid;
-  grid-template-columns: 128px 1fr;
-  gap: 0.42rem 1.2rem;
+  grid-template-columns: 122px 1fr;
+  gap: 0.42rem 1.1rem;
   margin: 0 0 1.85rem;
-  font-size: 1.07rem;
+  font-size: 1.05rem;
   line-height: 1.5;
 }
 
