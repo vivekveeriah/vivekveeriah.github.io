@@ -261,8 +261,8 @@ body.page-home {
 .home-content {
   position: relative;
   width: 100%;
-  max-width: 584px;
-  margin-left: clamp(0px, 8vw, 136px);
+  max-width: 624px;
+  margin-left: clamp(0px, 7.5vw, 128px);
   padding: 24px 28px 24px 0;
   pointer-events: none;
 }
