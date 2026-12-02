@@ -332,7 +332,7 @@
       for (const p of group) {
         html += '<li class="paper-item">';
         html += `<a class="paper-thumb" href="${p.url}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(p.title)}">`;
-        html += `<img src="${p.thumb}" alt="${escapeHtml(p.thumbAlt)}" width="360" height="240" decoding="async">`;
+        html += `<img src="${p.thumb}?v=7" alt="${escapeHtml(p.thumbAlt)}" width="560" height="374" decoding="async">`;
         html += '</a>';
         html += '<div class="paper-body">';
         html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
