@@ -1,0 +1,314 @@
+/* ==========================================================================
+   Research Publications — Unified Year-Grouped List, Category Filters & Search
+   ========================================================================== */
+
+(function () {
+  const PAPERS = [
+    {
+      year: 2026,
+      title: 'At the Limits of Computability: Steps Towards Autonomous AI Discovery on the Busy Beaver Frontier',
+      authors: 'Marco Dos Santos, Vivek Veeriah, Alex Havrilla, Andrew Bolt, Goran Zuzic, Satinder Singh, Tom Zahavy',
+      venue: 'arXiv preprint',
+      category: 'Reasoning',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2610.22603',
+      keywords: 'busy beaver bb6 lean formal verification cryptids',
+    },
+    {
+      year: 2026,
+      title: 'COrigami: An AI Pipeline for Co-Designing Flat-Foldable Visually Recognisable Origami',
+      authors: 'Tom Zahavy, Shaobo Hou, Thomas Tumiel, James Doran, Francesco Faccio, Xidong Feng, Alex Havrilla, Igor Khytryi, Chenglei Li, Lisa Schut, Vivek Veeriah, Arijan Abrashi, Michał Kosmulski, Robert J. Lang, Nick Robinson, Brandon Wong, Marcus Chiam, Gloria Fang, Satinder Singh',
+      venue: 'arXiv preprint',
+      category: 'Creative AI',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2606.26299',
+      keywords: 'origami design crease patterns flat foldable',
+    },
+    {
+      year: 2025,
+      title: 'Olympiad-level formal mathematical reasoning with reinforcement learning',
+      authors: 'Thomas Hubert, Rishi Mehta, Laurent Sartran, Miklós Z. Horváth, Goran Žužić, Eric Wieser, Aja Huang, Julian Schrittwieser, Yannick Schroecker, Hussain Masoom, Ottavia Bertolli, Tom Zahavy, Amol Mandhane, Jessica Yung, Iuliya Beloshapka, Borja Ibarz, Vivek Veeriah, Lei Yu, Oliver Nash, Paul Lezeau, Salvatore Mercuri, Calle Sönne, Bhavik Mehta, Alex Davies, Daniel Zheng, Fabian Pedregosa, Yin Li, Ingrid von Glehn, Mark Rowland, Samuel Albanie, Ameya Velingker, Simon Schmitt, Edward Lockhart, Henryk Michalewski, Nicolas Sonnerat, Demis Hassabis, Pushmeet Kohli, David Silver',
+      venue: 'Nature',
+      category: 'Reasoning',
+      selected: true,
+      linkLabel: 'paper',
+      url: 'https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/',
+      keywords: 'alphaproof imo 2024 lean formal math',
+    },
+    {
+      year: 2025,
+      title: 'Generating Creative Chess Puzzles',
+      authors: 'Xidong Feng, Vivek Veeriah, Marcus Chiam, Michael Dennis, Ryan Pachauri, Thomas Tumiel, Federico Barbero, Johan Obando-Ceron, Jiaxin Shi, Satinder Singh, Shaobo Hou, Nenad Tomašev, Tom Zahavy',
+      venue: 'NeurIPS 2025',
+      category: 'Creative AI',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2510.23881',
+      keywords: 'chess puzzles creative reinforcement learning',
+    },
+    {
+      year: 2025,
+      title: 'Evaluating In Silico Creativity: An Expert Review of AI Chess Compositions',
+      authors: 'Vivek Veeriah, Federico Barbero, Marcus Chiam, Xidong Feng, Michael Dennis, Ryan Pachauri, Thomas Tumiel, Johan Obando-Ceron, Jiaxin Shi, Shaobo Hou, Satinder Singh, Nenad Tomašev, Tom Zahavy',
+      venue: 'NeurIPS 2025 Creative AI Track',
+      category: 'Creative AI',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2510.23772',
+      keywords: 'chess grandmasters compositions creativity',
+    },
+    {
+      year: 2025,
+      title: 'AugInsert: Learning Robust Visual-Force Policies via Data Augmentation for Object Assembly Tasks',
+      authors: 'Ryan Diaz, Adam Imdieke, Vivek Veeriah, Karthik Desingh',
+      venue: 'ICRA 2025 Workshop',
+      category: 'Robotics & Vision',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2410.14968',
+      keywords: 'robotics visual force assembly peg in hole',
+    },
+    {
+      year: 2023,
+      title: 'Diversifying AI: Towards Creative Chess with AlphaZero',
+      authors: 'Tom Zahavy, Vivek Veeriah, Shaobo Hou, Kevin Waugh, Matthew Lai, Edouard Leurent, Nenad Tomašev, Lisa Schut, Demis Hassabis, Satinder Singh',
+      venue: 'arXiv preprint',
+      category: 'Creative AI',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2308.09175',
+      keywords: 'alphazero creative chess behavioral diversity',
+    },
+    {
+      year: 2023,
+      title: 'ReLOAD: Reinforcement Learning with Optimistic Ascent-Descent for Last-Iterate Convergence in Constrained MDPs',
+      authors: 'Ted Moskovitz, Brendan O’Donoghue, Vivek Veeriah, Sebastian Flennerhag, Satinder Singh, Tom Zahavy',
+      venue: 'ICML 2023',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2302.01275',
+      keywords: 'constrained mdp reinforcement learning',
+    },
+    {
+      year: 2022,
+      title: 'GrASP: Gradient-Based Affordance Selection for Planning',
+      authors: 'Vivek Veeriah, Zeyu Zheng, Richard Lewis, Satinder Singh',
+      venue: 'arXiv preprint',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2202.04772',
+      keywords: 'affordance planning mcts options',
+    },
+    {
+      year: 2021,
+      title: 'Discovery of Options via Meta-Learned Subgoals (MODAC)',
+      authors: 'Vivek Veeriah, Tom Zahavy, Matteo Hessel, Zhongwen Xu, Junhyuk Oh, Iurii Kemaev, Hado van Hasselt, David Silver, Satinder Singh',
+      venue: 'NeurIPS 2021',
+      category: 'RL & Meta-Learning',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2102.06741',
+      keywords: 'modac options temporal abstraction meta-gradient',
+    },
+    {
+      year: 2020,
+      title: 'A Self-Tuning Actor-Critic Algorithm (STAC)',
+      authors: 'Tom Zahavy, Zhongwen Xu, Vivek Veeriah, Matteo Hessel, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh',
+      venue: 'NeurIPS 2020',
+      category: 'RL & Meta-Learning',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/2002.12928',
+      keywords: 'stac self-tuning meta-gradients actor-critic',
+    },
+    {
+      year: 2020,
+      title: 'How Should an Agent Practice?',
+      authors: 'Janarthanan Rajendran, Richard Lewis, Vivek Veeriah, Honglak Lee, Satinder Singh',
+      venue: 'AAAI 2020',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1912.07045',
+      keywords: 'intrinsic reward practice match meta-gradient',
+    },
+    {
+      year: 2019,
+      title: 'Discovery of Useful Questions as Auxiliary Tasks',
+      authors: 'Vivek Veeriah, Matteo Hessel, Zhongwen Xu, Richard Lewis, Janarthanan Rajendran, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh',
+      venue: 'NeurIPS 2019',
+      category: 'RL & Meta-Learning',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1909.04607',
+      keywords: 'gvf general value functions auxiliary tasks discovery',
+    },
+    {
+      year: 2018,
+      title: 'Many-Goals Reinforcement Learning',
+      authors: 'Vivek Veeriah, Junhyuk Oh, Satinder Singh',
+      venue: 'arXiv preprint',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1806.09605',
+      keywords: 'many goals off-policy auxiliary tasks',
+    },
+    {
+      year: 2018,
+      title: 'TIDBD: Adapting Temporal-difference Step-sizes Through Stochastic Meta-descent',
+      authors: 'Alex Kearney, Vivek Veeriah, Jaden B. Travnik, Richard S. Sutton, Patrick M. Pilarski',
+      venue: 'arXiv preprint',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1804.03334',
+      keywords: 'tidbd step size adaptation temporal difference',
+    },
+    {
+      year: 2017,
+      title: 'Crossprop: Learning Representations by Stochastic Meta-Gradient Descent in Neural Networks',
+      authors: 'Vivek Veeriah, Shangtong Zhang, Richard S. Sutton',
+      venue: 'ECML PKDD 2017',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1612.02879',
+      keywords: 'crossprop representation learning continual meta-gradient',
+    },
+    {
+      year: 2016,
+      title: 'Face Valuing: Training User Interfaces with Facial Expressions and Reinforcement Learning',
+      authors: 'Vivek Veeriah, Patrick M. Pilarski, Richard S. Sutton',
+      venue: 'IJCAI 2016 Interactive ML Workshop',
+      category: 'Robotics & Vision',
+      selected: false,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1606.02807',
+      keywords: 'face valuing interactive rl prosthetics facial expressions',
+    },
+    {
+      year: 2015,
+      title: 'Differential Recurrent Neural Networks for Action Recognition (dRNN)',
+      authors: 'Vivek Veeriah, Naifan Zhuang, Guo-Jun Qi',
+      venue: 'ICCV 2015',
+      category: 'Robotics & Vision',
+      selected: true,
+      linkLabel: 'arXiv',
+      url: 'https://arxiv.org/abs/1504.06678',
+      keywords: 'drnn lstm action recognition computer vision',
+    },
+  ];
+
+  const listEl = document.getElementById('papersContainer');
+  const searchEl = document.getElementById('paperSearch');
+  const countEl = document.getElementById('paperCount');
+  const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+
+  if (!listEl) return;
+
+  let activeFilter = 'Selected';
+  let searchQuery = '';
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatAuthors(authors) {
+    return escapeHtml(authors).replace(
+      /Vivek Veeriah/g,
+      '<span class="author-self">Vivek Veeriah</span>'
+    );
+  }
+
+  function matchesFilter(paper) {
+    const q = searchQuery.trim().toLowerCase();
+    // When searching on default 'Selected' tab, search across all 18 papers for smooth discovery
+    if (q) {
+      const hay = `${paper.title} ${paper.authors} ${paper.venue} ${paper.year} ${paper.category} ${paper.keywords}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+      if (activeFilter !== 'Selected' && activeFilter !== 'All') {
+        return paper.category === activeFilter;
+      }
+      return true;
+    }
+
+    if (activeFilter === 'Selected') return paper.selected;
+    if (activeFilter === 'All') return true;
+    return paper.category === activeFilter;
+  }
+
+  function render() {
+    const filtered = PAPERS.filter(matchesFilter);
+
+    if (countEl) {
+      const suffix = filtered.length === 1 ? 'paper' : 'papers';
+      countEl.textContent = `${filtered.length} ${suffix}`;
+    }
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<p class="empty-state">No matching papers.</p>';
+      return;
+    }
+
+    // Group by year descending
+    const byYear = new Map();
+    for (const p of filtered) {
+      if (!byYear.has(p.year)) byYear.set(p.year, []);
+      byYear.get(p.year).push(p);
+    }
+
+    const years = Array.from(byYear.keys()).sort((a, b) => b - a);
+    let html = '';
+
+    for (const year of years) {
+      const group = byYear.get(year);
+      html += `<section class="year-group" aria-label="Publications from ${year}">`;
+      html += `<h2 class="year-heading">${year}</h2>`;
+      html += '<ol class="paper-list">';
+      for (const p of group) {
+        html += '<li class="paper-item">';
+        html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
+        html += `<div class="paper-authors">${formatAuthors(p.authors)}</div>`;
+        html += '<div class="paper-meta">';
+        html += `<span class="paper-venue">${escapeHtml(p.venue)}</span>`;
+        html += '<span class="paper-sep" aria-hidden="true">·</span>';
+        html += `<a class="paper-link" href="${p.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.linkLabel)}</a>`;
+        html += '</div>';
+        html += '</li>';
+      }
+      html += '</ol></section>';
+    }
+
+    listEl.innerHTML = html;
+  }
+
+  for (const btn of filterButtons) {
+    btn.addEventListener('click', function () {
+      activeFilter = btn.dataset.filter;
+      for (const b of filterButtons) {
+        const isAct = b.dataset.filter === activeFilter;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      }
+      render();
+    });
+  }
+
+  if (searchEl) {
+    searchEl.addEventListener('input', function () {
+      searchQuery = searchEl.value;
+      render();
+    });
+  }
+
+  render();
+})();

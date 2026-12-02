@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vivek Veeriah</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFFFFF'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23100F0F'%3EV%3C/text%3E%3Ccircle cx='50' cy='46' r='3.5' fill='%23A64B2A'/%3E%3C/svg%3E">
+  <meta name="description" content="Vivek Veeriah — Research Scientist at Google DeepMind working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('vv-theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body class="page-home">
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="index.html" class="active" aria-current="page">Home</a>
+      <span class="nav-sep" aria-hidden="true">|</span>
+      <a href="about.html">About</a>
+      <span class="nav-sep" aria-hidden="true">|</span>
+      <a href="research.html">Research</a>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+      </button>
+    </nav>
+  </header>
+
+  <main class="home-stage">
+    <section class="home-content" aria-label="Introduction">
+      <h1>Vivek Veeriah</h1>
+      <p class="home-intro">
+        I am a Research Scientist at <a href="https://deepmind.google/" target="_blank" rel="noopener noreferrer">Google DeepMind</a> working on Reinforcement Learning and Language Models. I was part of the <a href="https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/" target="_blank" rel="noopener noreferrer">AlphaProof</a> team that achieved silver-medal performance at IMO 2024. Currently, I work on ideas that could lead to Discovery and Creativity in AI.
+      </p>
+
+      <hr class="hairline">
+
+      <div class="mono-label">Recent Examples</div>
+      <div class="examples-list">
+        <div class="example-name">
+          <a href="https://arxiv.org/abs/2610.22603" target="_blank" rel="noopener noreferrer">Busy Beavers</a>
+        </div>
+        <div class="example-desc">
+          Formal discovery in <a href="https://lean-lang.org/" target="_blank" rel="noopener noreferrer">Lean</a> at the BB(6) frontier
+        </div>
+
+        <div class="example-name">
+          <a href="https://arxiv.org/abs/2606.26299" target="_blank" rel="noopener noreferrer">Origami Design</a>
+        </div>
+        <div class="example-desc">
+          Flat-foldable crease patterns from language
+        </div>
+
+        <div class="example-name">
+          <a href="https://arxiv.org/abs/2510.23881" target="_blank" rel="noopener noreferrer">Chess</a>
+        </div>
+        <div class="example-desc">
+          Creative puzzles and diverse AlphaZero play
+        </div>
+      </div>
+
+      <p class="profile-links">
+        <a href="https://scholar.google.com/citations?user=1ySfO9MAAAAJ&hl=en" target="_blank" rel="noopener noreferrer">Google Scholar</a>
+        <span class="sep" aria-hidden="true">|</span>
+        <a href="https://x.com/vivek_veeriah" target="_blank" rel="noopener noreferrer">X</a>
+        <span class="sep" aria-hidden="true">|</span>
+        <a href="https://www.linkedin.com/in/vivkjv/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      </p>
+    </section>
+  </main>
+
+  <div class="canvas-hud">
+    <div id="canvasStatus" class="canvas-status" aria-live="polite">lean 4 · imo_2024_p6</div>
+    <div class="canvas-switcher" role="tablist" aria-label="Interactive canvas mode">
+      <span class="switcher-hint">click canvas</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <button id="modeLean" class="mode-btn active" type="button" role="tab" aria-selected="true" data-mode="lean">Lean 4</button>
+      <span class="sep" aria-hidden="true">·</span>
+      <button id="modeOrigami" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="origami">Origami</button>
+      <span class="sep" aria-hidden="true">·</span>
+      <button id="modeBB6" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="bb6">BB(6)</button>
+      <span class="sep" aria-hidden="true">·</span>
+      <button id="modeAtari" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="atari">Atari</button>
+    </div>
+  </div>
+
+  <script src="js/theme.js"></script>
+  <script src="js/canvas.js"></script>
+</body>
+</html>
