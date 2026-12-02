@@ -261,7 +261,7 @@ body.page-home {
 .home-content {
   position: relative;
   width: 100%;
-  max-width: 556px;
+  max-width: 584px;
   margin-left: clamp(0px, 8vw, 136px);
   padding: 24px 28px 24px 0;
   pointer-events: none;
@@ -300,10 +300,10 @@ body.page-home {
 
 .examples-list {
   display: grid;
-  grid-template-columns: 142px 1fr;
-  gap: 0.42rem 1.4rem;
+  grid-template-columns: 128px 1fr;
+  gap: 0.42rem 1.2rem;
   margin: 0 0 1.85rem;
-  font-size: 1.1rem;
+  font-size: 1.07rem;
   line-height: 1.5;
 }
 
