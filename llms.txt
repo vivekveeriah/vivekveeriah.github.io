@@ -42,10 +42,10 @@
 
 ### 2022
 - [Discovery in Reinforcement Learning](https://doi.org/10.7302/6337) — Vivek Veeriah (*Ph.D. Dissertation, University of Michigan*, 2022).
-- [GrASP: Gradient-Based Affordance Selection for Planning](https://arxiv.org/abs/2202.04772) — Vivek Veeriah, Zeyu Zheng, Richard Lewis, Satinder Singh (*arXiv preprint*, 2022).
 
 ### 2021
 - [Discovery of Options via Meta-Learned Subgoals (MODAC)](https://arxiv.org/abs/2102.06741) — Vivek Veeriah, Tom Zahavy, Matteo Hessel, Zhongwen Xu, Junhyuk Oh, Iurii Kemaev, Hado van Hasselt, David Silver, Satinder Singh (*NeurIPS*, 2021).
+- [GrASP: Gradient-Based Affordance Selection for Planning](https://arxiv.org/abs/2202.04772) — Vivek Veeriah, Zeyu Zheng, Richard Lewis, Satinder Singh (*NeurIPS Deep RL Workshop*, 2021).
 
 ### 2020
 - [A Self-Tuning Actor-Critic Algorithm (STAC)](https://arxiv.org/abs/2002.12928) — Tom Zahavy, Zhongwen Xu, Vivek Veeriah, Matteo Hessel, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh (*NeurIPS*, 2020).
@@ -55,7 +55,7 @@
 - [Discovery of Useful Questions as Auxiliary Tasks](https://arxiv.org/abs/1909.04607) — Vivek Veeriah, Matteo Hessel, Zhongwen Xu, Richard Lewis, Janarthanan Rajendran, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh (*NeurIPS*, 2019).
 
 ### 2018
-- [Many-Goals Reinforcement Learning](https://arxiv.org/abs/1806.09605) — Vivek Veeriah, Junhyuk Oh, Satinder Singh (*arXiv preprint*, 2018).
+- [Many-Goals Reinforcement Learning](https://arxiv.org/abs/1806.09605) — Vivek Veeriah, Junhyuk Oh, Satinder Singh (*NeurIPS Deep RL Workshop*, 2018).
 - [TIDBD: Adapting Temporal-difference Step-sizes Through Stochastic Meta-descent](https://arxiv.org/abs/1804.03334) — Alex Kearney, Vivek Veeriah, Jaden B. Travnik, Richard S. Sutton, Patrick M. Pilarski (*arXiv preprint*, 2018).
 
 ### 2017
