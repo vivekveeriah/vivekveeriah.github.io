@@ -380,10 +380,10 @@ body.page-home {
   right: 0;
   bottom: 0;
   z-index: 20;
-  padding: 16px 36px 20px;
+  padding: 14px 36px 18px;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-end;
   gap: 16px;
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -392,11 +392,18 @@ body.page-home {
   pointer-events: none;
 }
 
+.canvas-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  max-width: 58vw;
+}
+
 .canvas-status {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 54vw;
   opacity: 0.88;
 }
 
@@ -411,6 +418,30 @@ body.page-home {
 }
 
 .canvas-status a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.canvas-credit {
+  font-size: 0.64rem;
+  letter-spacing: 0.015em;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
+
+.canvas-credit a {
+  pointer-events: auto;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--rule-strong);
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.canvas-credit a:hover {
   color: var(--accent);
   text-decoration-color: var(--accent);
 }
@@ -1162,13 +1193,24 @@ body.page-research .site-footer {
     padding: 14px 20px 22px;
     flex-direction: column-reverse;
     align-items: flex-start;
-    gap: 6px;
+    gap: 8px;
     background: var(--bg);
+  }
+
+  .canvas-meta {
+    max-width: 100%;
+    gap: 4px;
   }
 
   .canvas-status {
     max-width: 100%;
     font-size: 0.68rem;
+  }
+
+  .canvas-credit {
+    white-space: normal;
+    line-height: 1.45;
+    font-size: 0.64rem;
   }
 
   .canvas-switcher {

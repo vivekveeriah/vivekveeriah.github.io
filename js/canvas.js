@@ -8,6 +8,7 @@
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const statusEl = document.getElementById('canvasStatus');
+  const creditEl = document.getElementById('canvasCredit');
   const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
 
   let W = 0;
@@ -77,7 +78,7 @@
       const left = Math.min(Math.max(W * 0.49, 640), W * 0.54);
       const right = W - 36;
       const top = 64;
-      const bottom = H - 64;
+      const bottom = H - 72;
       return {
         x: left,
         y: top,
@@ -104,7 +105,7 @@
       };
     }
     const top = Math.min(H * 0.44, 340);
-    const bottom = H - 84;
+    const bottom = H - 92;
     return {
       x: 20,
       y: top,
@@ -123,6 +124,28 @@
       statusEl.innerHTML = html;
     }
   }
+
+  function setCredit(html) {
+    if (creditEl && creditEl._lastHtml !== html) {
+      creditEl._lastHtml = html;
+      creditEl.innerHTML = html;
+    }
+  }
+
+  const MODE_CREDITS = {
+    leanImo:
+      'source: <a href="https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/" target="_blank" rel="noopener noreferrer">AlphaProof (Nature, 2025) ↗</a> · <a href="https://lean-lang.org/" target="_blank" rel="noopener noreferrer">Lean 4 ↗</a>',
+    leanBB6:
+      'source: <a href="https://arxiv.org/abs/2610.22603" target="_blank" rel="noopener noreferrer">Busy Beaver Frontier (arXiv:2610.22603) ↗</a> · <a href="https://lean-lang.org/" target="_blank" rel="noopener noreferrer">Lean 4 ↗</a>',
+    origami:
+      'source: <a href="https://arxiv.org/abs/2606.26299" target="_blank" rel="noopener noreferrer">COrigami (arXiv:2606.26299) ↗</a> · models via <a href="https://www.tomzahavy.com/origami-design/" target="_blank" rel="noopener noreferrer">COrigami Studio ↗</a> (CC-BY 4.0)',
+    chess:
+      'source: <a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">In Silico Creativity (arXiv:2510.23772) ↗</a> · <a href="https://arxiv.org/abs/2510.23881" target="_blank" rel="noopener noreferrer">Creative Chess (NeurIPS 2025) ↗</a>',
+    bb6:
+      'source: <a href="https://arxiv.org/abs/2610.22603" target="_blank" rel="noopener noreferrer">Busy Beaver Frontier (arXiv:2610.22603) ↗</a> · <a href="https://bbchallenge.org/" target="_blank" rel="noopener noreferrer">bbchallenge.org ↗</a>',
+    atari:
+      'source: <a href="https://arxiv.org/abs/1207.4708" target="_blank" rel="noopener noreferrer">Arcade Learning Environment (Bellemare et al.) ↗</a> · <a href="https://arxiv.org/abs/2002.12928" target="_blank" rel="noopener noreferrer">STAC (NeurIPS 2020) ↗</a>',
+  };
 
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -585,6 +608,7 @@
           `lean 4 · ${thm.name} · mcts ${this.nodes.length} nodes · depth ${depth}/${thm.spine.length}`
         );
       }
+      setCredit(thm.name === 'cryptid_bb6_step' ? MODE_CREDITS.leanBB6 : MODE_CREDITS.leanImo);
     },
 
     onClick() {
@@ -598,7 +622,7 @@
 
   /* ========================================================================
      MODE 2: ORIGAMI — 10 Real COrigami Models + 2-Stage Dihedral BFS Folding
-     Data: https://www.tomzahavy.com/origami-design/models/ (Apache 2.0)
+     Data: https://www.tomzahavy.com/origami-design/models/ (CC-BY 4.0)
      ======================================================================== */
 
   const ORIGAMI_BASE = 'https://www.tomzahavy.com/origami-design/models/';
@@ -1131,6 +1155,7 @@
         setStatus(
           `origami · ${this.modelIdx + 1}/${this.catalog.length} ${label} · ${this.errorMsg || 'loading mesh…'}`
         );
+        setCredit(MODE_CREDITS.origami);
         return;
       }
 
@@ -1387,8 +1412,9 @@
       const grid = entry.gridSize ? ` · ${entry.gridSize}×${entry.gridSize}` : '';
       const modeHint = this.manualFold ? ' · manual' : '';
       setStatus(
-        `<a href="https://www.tomzahavy.com/origami-design/" target="_blank" rel="noopener noreferrer">origami ↗</a> · <span class="status-accent">${this.modelIdx + 1}/${this.catalog.length}</span> ${entry.title}${grid} · ${stageLabel} · ${Math.round(this.foldPct)}%${modeHint}`
+        `origami · <span class="status-accent">${this.modelIdx + 1}/${this.catalog.length}</span> ${entry.title}${grid} · ${stageLabel} · ${Math.round(this.foldPct)}%${modeHint}`
       );
+      setCredit(MODE_CREDITS.origami);
     },
 
     hitTestNav(clientX, clientY) {
@@ -2454,8 +2480,9 @@
         ? (this.solveDone ? ' · <span class="status-accent">solved ✓</span>' : ' · solve mode')
         : (this.manualStep ? ' · ←/→ step' : '');
       setStatus(
-        `<a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">chess ↗</a> · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}${suffix}`
+        `chess · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}${suffix}`
       );
+      setCredit(MODE_CREDITS.chess);
     },
 
     onClick() {
@@ -2813,6 +2840,7 @@
       setStatus(
         `bb(6) · <span class="status-accent">${this.machineIdx + 1}/${BB6_CRYPTIDS.length}</span> · ${BB6_SPEEDS[this.speedIdx]}× · step ${stepShown.toLocaleString()}${ruleText}`
       );
+      setCredit(MODE_CREDITS.bb6);
     },
 
     onClick() {
@@ -3495,6 +3523,7 @@
       setStatus(
         `atari · <span class="status-accent">${this.gameIdx + 1}/${ATARI_GAMES.length}</span> ${ATARI_GAMES[this.gameIdx]} · score ${this.score} · V(s) ${sign}${this.vVal.toFixed(2)}`
       );
+      setCredit(MODE_CREDITS.atari);
     },
 
     onClick() {

@@ -61,7 +61,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/style.css?v=15">
   <script>
     (function () {
       try {
@@ -149,7 +149,10 @@
   </main>
 
   <div class="canvas-hud">
-    <div id="canvasStatus" class="canvas-status" aria-live="polite">lean 4 · imo_2024_p6</div>
+    <div class="canvas-meta">
+      <div id="canvasStatus" class="canvas-status" aria-live="polite">lean 4 · imo_2024_p6</div>
+      <div id="canvasCredit" class="canvas-credit">source: <a href="https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/" target="_blank" rel="noopener noreferrer">AlphaProof (Nature, 2025) ↗</a> · <a href="https://lean-lang.org/" target="_blank" rel="noopener noreferrer">Lean 4 ↗</a></div>
+    </div>
     <div class="canvas-switcher" role="tablist" aria-label="Interactive canvas mode">
       <span class="switcher-hint">click canvas</span>
       <span class="sep" aria-hidden="true">·</span>
@@ -166,6 +169,6 @@
   </div>
 
   <script src="js/theme.js?v=12"></script>
-  <script src="js/canvas.js?v=12"></script>
+  <script src="js/canvas.js?v=15"></script>
 </body>
 </html>
