@@ -4,6 +4,24 @@
    Light default (#FFFFFF / #242322 / #A64B2A) + Obsidian Dark (#100F0F / #CECDC3 / #D0A215)
    ========================================================================== */
 
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia');
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  size-adjust: 102%;
+}
+
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src: local('Georgia');
+  ascent-override: 92%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 97%;
+}
+
 :root {
   --bg: #FFFFFF;
   --bg-rgb: 255, 255, 255;
@@ -16,8 +34,8 @@
   --rule: rgba(16, 15, 15, 0.11);
   --rule-strong: rgba(16, 15, 15, 0.24);
   --surface-subtle: rgba(16, 15, 15, 0.03);
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-display: 'Fraunces', 'Fraunces Fallback', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Newsreader', 'Newsreader Fallback', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --max-w: 680px;
   --transition-theme: 220ms ease;
@@ -706,8 +724,33 @@ body.page-research .site-footer {
   white-space: nowrap;
 }
 
+.year-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.52rem;
+  margin: -0.65rem 0 1.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
+}
+
+.year-jump-link {
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding: 1px 0;
+  transition: color 140ms ease;
+}
+
+.year-jump-link:hover,
+.year-jump-link:focus-visible {
+  color: var(--accent);
+}
+
 .year-group {
   margin-bottom: 2.2rem;
+  scroll-margin-top: 24px;
 }
 
 .year-group:last-child {
@@ -1058,6 +1101,10 @@ body.page-research .site-footer {
     min-height: 100dvh;
   }
 
+  #bgCanvas {
+    touch-action: pan-y;
+  }
+
   .site-header {
     padding: 20px 20px 10px;
     background: var(--bg);
@@ -1317,6 +1364,23 @@ body.page-research .site-footer {
   margin-bottom: 1.75rem;
 }
 
+/* ── Hairline Reading Progress Bar (About & Research) ───────────────────── */
+
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  z-index: 60;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
 /* ── Print Stylesheet (Academic CV / Publication List) ──────────────────── */
 
 @media print {
@@ -1354,6 +1418,8 @@ body.page-research .site-footer {
   .canvas-hud,
   .mobile-canvas-slot,
   .research-controls,
+  .year-jump,
+  .reading-progress,
   .lightbox-backdrop,
   .shortcut-overlay,
   .paper-thumb::after {

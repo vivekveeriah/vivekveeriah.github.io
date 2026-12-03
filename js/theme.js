@@ -120,12 +120,48 @@
     else openOverlay();
   }
 
+  function initReadingProgress() {
+    if (document.body.classList.contains('page-home')) return;
+    const bar = document.createElement('div');
+    bar.id = 'readingProgress';
+    bar.className = 'reading-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+
+    let ticking = false;
+    function updateBar() {
+      ticking = false;
+      const doc = document.documentElement;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      if (maxScroll < 80) {
+        bar.style.opacity = '0';
+        bar.style.transform = 'scaleX(0)';
+        return;
+      }
+      const frac = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      bar.style.opacity = frac > 0.005 ? '1' : '0';
+      bar.style.transform = `scaleX(${frac.toFixed(4)})`;
+    }
+
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateBar);
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateBar();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     const btn = document.getElementById('themeToggle');
     if (btn) {
       btn.addEventListener('click', toggleTheme);
     }
     applyTheme(getPreferredTheme());
+    initReadingProgress();
   });
 
   // Follow OS appearance changes automatically unless user explicitly saved a preference

@@ -1,0 +1,67 @@
+# Vivek Veeriah
+
+> Research Scientist at Google DeepMind (London) working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.
+
+- Website: https://vivekveeriah.github.io/
+- About: https://vivekveeriah.github.io/about
+- Research: https://vivekveeriah.github.io/research
+- Google Scholar: https://scholar.google.com/citations?user=1ySfO9MAAAAJ&hl=en
+- X: https://x.com/vivek_veeriah
+- LinkedIn: https://www.linkedin.com/in/vivkjv/
+
+## Background
+
+- **2022 – Present**: Research Scientist, [Google DeepMind](https://deepmind.google/) (London, UK). Part of the AlphaProof team that achieved silver-medal performance at IMO 2024. Currently working on Discovery and Creativity in AI across formal mathematics, origami design, and chess.
+- **2017 – 2022**: Ph.D. in Computer Science, University of Michigan. Advised by [Prof. Satinder Singh](https://web.eecs.umich.edu/~baveja/). Dissertation: [Discovery in Reinforcement Learning](https://doi.org/10.7302/6337).
+- **2015 – 2017**: M.Sc. in Computing Science, University of Alberta (RLAI Lab). Advised by [Prof. Richard S. Sutton](http://www.incompleteideas.net/) and [Prof. Patrick M. Pilarski](https://pilarski.github.io/).
+
+## Interactive Demos (Homepage)
+
+- [Lean 4 Formal Proof MCTS](https://vivekveeriah.github.io/?mode=lean): AlphaProof-inspired formal proof tree search.
+- [COrigami 3D Folding](https://vivekveeriah.github.io/?mode=origami): Interactive rigid 2-stage dihedral folding across 10 flat-foldable origami sculptures.
+- [Creative Chess Puzzles](https://vivekveeriah.github.io/?mode=chess): Interactive GM-reviewed AlphaZero compositions with playable solve mode and MCTS policy bars.
+- [Busy Beaver BB(6) Cryptids](https://vivekveeriah.github.io/?mode=bb6): Live 6-state Turing machine space-time tape ribbons and transition inspector.
+- [Atari RL Agents](https://vivekveeriah.github.io/?mode=atari): Minimalist value-function lookahead visualization across Breakout, Pong, and Space Invaders.
+
+## Selected & Complete Publications (2015 – 2026)
+
+### 2026
+- [At the Limits of Computability: Steps Towards Autonomous AI Discovery on the Busy Beaver Frontier](https://arxiv.org/abs/2610.22603) — Marco Dos Santos, Vivek Veeriah, Alex Havrilla, Andrew Bolt, Goran Zuzic, Satinder Singh, Tom Zahavy (*arXiv preprint*, 2026).
+- [COrigami: An AI Pipeline for Co-Designing Flat-Foldable Visually Recognisable Origami](https://arxiv.org/abs/2606.26299) ([Project Web](https://www.tomzahavy.com/origami-design/)) — Tom Zahavy, Shaobo Hou, Thomas Tumiel, James Doran, Francesco Faccio, Xidong Feng, Alex Havrilla, Igor Khytryi, Chenglei Li, Lisa Schut, Vivek Veeriah, Arijan Abrashi, Michał Kosmulski, Robert J. Lang, Nick Robinson, Brandon Wong, Marcus Chiam, Gloria Fang, Satinder Singh (*arXiv preprint*, 2026).
+
+### 2025
+- [Olympiad-level formal mathematical reasoning with reinforcement learning](https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/) — Thomas Hubert, Rishi Mehta, Laurent Sartran, ..., Vivek Veeriah, ..., Demis Hassabis, Pushmeet Kohli, David Silver (*Nature*, 2025).
+- [Generating Creative Chess Puzzles](https://arxiv.org/abs/2510.23881) — Xidong Feng, Vivek Veeriah, Marcus Chiam, Michael Dennis, Ryan Pachauri, Thomas Tumiel, Federico Barbero, Johan Obando-Ceron, Jiaxin Shi, Satinder Singh, Shaobo Hou, Nenad Tomašev, Tom Zahavy (*NeurIPS*, 2025).
+- [Evaluating In Silico Creativity: An Expert Review of AI Chess Compositions](https://arxiv.org/abs/2510.23772) — Vivek Veeriah, Federico Barbero, Marcus Chiam, Xidong Feng, Michael Dennis, Ryan Pachauri, Thomas Tumiel, Johan Obando-Ceron, Jiaxin Shi, Shaobo Hou, Satinder Singh, Nenad Tomašev, Tom Zahavy (*NeurIPS Creative AI Track*, 2025).
+- [AugInsert: Learning Robust Visual-Force Policies via Data Augmentation for Object Assembly Tasks](https://arxiv.org/abs/2410.14968) — Ryan Diaz, Adam Imdieke, Vivek Veeriah, Karthik Desingh (*ICRA Workshop*, 2025).
+
+### 2023
+- [Diversifying AI: Towards Creative Chess with AlphaZero](https://arxiv.org/abs/2308.09175) — Tom Zahavy, Vivek Veeriah, Shaobo Hou, Kevin Waugh, Matthew Lai, Edouard Leurent, Nenad Tomašev, Lisa Schut, Demis Hassabis, Satinder Singh (*arXiv preprint*, 2023).
+- [ReLOAD: Reinforcement Learning with Optimistic Ascent-Descent for Last-Iterate Convergence in Constrained MDPs](https://arxiv.org/abs/2302.01275) — Ted Moskovitz, Brendan O'Donoghue, Vivek Veeriah, Sebastian Flennerhag, Satinder Singh, Tom Zahavy (*ICML*, 2023).
+
+### 2022
+- [Discovery in Reinforcement Learning](https://doi.org/10.7302/6337) — Vivek Veeriah (*Ph.D. Dissertation, University of Michigan*, 2022).
+- [GrASP: Gradient-Based Affordance Selection for Planning](https://arxiv.org/abs/2202.04772) — Vivek Veeriah, Zeyu Zheng, Richard Lewis, Satinder Singh (*arXiv preprint*, 2022).
+
+### 2021
+- [Discovery of Options via Meta-Learned Subgoals (MODAC)](https://arxiv.org/abs/2102.06741) — Vivek Veeriah, Tom Zahavy, Matteo Hessel, Zhongwen Xu, Junhyuk Oh, Iurii Kemaev, Hado van Hasselt, David Silver, Satinder Singh (*NeurIPS*, 2021).
+
+### 2020
+- [A Self-Tuning Actor-Critic Algorithm (STAC)](https://arxiv.org/abs/2002.12928) — Tom Zahavy, Zhongwen Xu, Vivek Veeriah, Matteo Hessel, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh (*NeurIPS*, 2020).
+- [How Should an Agent Practice?](https://arxiv.org/abs/1912.07045) — Janarthanan Rajendran, Richard Lewis, Vivek Veeriah, Honglak Lee, Satinder Singh (*AAAI*, 2020).
+
+### 2019
+- [Discovery of Useful Questions as Auxiliary Tasks](https://arxiv.org/abs/1909.04607) — Vivek Veeriah, Matteo Hessel, Zhongwen Xu, Richard Lewis, Janarthanan Rajendran, Junhyuk Oh, Hado van Hasselt, David Silver, Satinder Singh (*NeurIPS*, 2019).
+
+### 2018
+- [Many-Goals Reinforcement Learning](https://arxiv.org/abs/1806.09605) — Vivek Veeriah, Junhyuk Oh, Satinder Singh (*arXiv preprint*, 2018).
+- [TIDBD: Adapting Temporal-difference Step-sizes Through Stochastic Meta-descent](https://arxiv.org/abs/1804.03334) — Alex Kearney, Vivek Veeriah, Jaden B. Travnik, Richard S. Sutton, Patrick M. Pilarski (*arXiv preprint*, 2018).
+
+### 2017
+- [Crossprop: Learning Representations by Stochastic Meta-Gradient Descent in Neural Networks](https://arxiv.org/abs/1612.02879) — Vivek Veeriah, Shangtong Zhang, Richard S. Sutton (*ECML PKDD*, 2017).
+
+### 2016
+- [Face Valuing: Training User Interfaces with Facial Expressions and Reinforcement Learning](https://arxiv.org/abs/1606.02807) — Vivek Veeriah, Patrick M. Pilarski, Richard S. Sutton (*IJCAI Interactive ML Workshop*, 2016).
+
+### 2015
+- [Differential Recurrent Neural Networks for Action Recognition (dRNN)](https://arxiv.org/abs/1504.06678) — Vivek Veeriah, Naifan Zhuang, Guo-Jun Qi (*ICCV*, 2015).

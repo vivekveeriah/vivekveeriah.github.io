@@ -590,6 +590,10 @@
     onClick() {
       this.init(this.theoremIdx + 1);
     },
+
+    stepPrev() {
+      this.init(this.theoremIdx - 1);
+    },
   };
 
   /* ========================================================================
@@ -825,7 +829,16 @@
       if (this.cache.has(slug) || this.loadingSlugs.has(slug)) return;
       this.loadingSlugs.add(slug);
       try {
-        const res = await fetch(ORIGAMI_BASE + slug + '/bundle.json');
+        let res = null;
+        if (slug === 'golden-eagle') {
+          try {
+            const localRes = await fetch('assets/origami/golden-eagle.json');
+            if (localRes.ok) res = localRes;
+          } catch (_) {}
+        }
+        if (!res) {
+          res = await fetch(ORIGAMI_BASE + slug + '/bundle.json');
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         this.prepareBundle(data);
@@ -1346,6 +1359,21 @@
       ctx.textAlign = 'right';
       ctx.fillText('100%', barX + barW, barY + 13);
 
+      // Subtle prev / next model arrows flanking the scrubber bar
+      const prevX = barX - 20;
+      const nextX = barX + barW + 20;
+      this.navTargets = [
+        { x: prevX, y: barY, r: 12, delta: -1 },
+        { x: nextX, y: barY, r: 12, delta: 1 },
+      ];
+      ctx.font = '500 13px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      for (const nt of this.navTargets) {
+        const hov = pointer.inside && Math.hypot(pointer.x - nt.x, pointer.y - nt.y) <= nt.r;
+        ctx.fillStyle = hov ? p.accent : `rgba(${p.inkRgb}, 0.44)`;
+        ctx.fillText(nt.delta < 0 ? '‹' : '›', nt.x, barY + 4);
+      }
+
       ctx.restore();
 
       const stageLabel =
@@ -1363,12 +1391,21 @@
       );
     },
 
+    hitTestNav(clientX, clientY) {
+      if (!this.navTargets) return null;
+      for (let i = 0; i < this.navTargets.length; i++) {
+        const nt = this.navTargets[i];
+        if (Math.hypot(clientX - nt.x, clientY - nt.y) <= nt.r) return nt;
+      }
+      return null;
+    },
+
     hitTestBar(clientX, clientY) {
       if (!this.barRect) return false;
       const b = this.barRect;
       return (
-        clientX >= b.x - 10 &&
-        clientX <= b.x + b.w + 10 &&
+        clientX >= b.x - 8 &&
+        clientX <= b.x + b.w + 8 &&
         Math.abs(clientY - b.y) <= b.padY
       );
     },
@@ -1392,14 +1429,23 @@
       this.targetPitch = Math.max(-0.65, Math.min(1.0, this.targetPitch + dy * 0.0065));
     },
 
-    onClick() {
-      this.modelIdx = (this.modelIdx + 1) % this.catalog.length;
+    stepModel(delta) {
+      const n = this.catalog.length;
+      this.modelIdx = ((this.modelIdx + delta) % n + n) % n;
       this.cycleTime = 0;
       this.foldPct = 0;
       this.manualFold = false;
       this.scrubbingBar = false;
       this.lastSolvedPct = -1;
       this.loadModel(this.modelIdx);
+    },
+
+    onClick() {
+      this.stepModel(1);
+    },
+
+    stepPrev() {
+      this.stepModel(-1);
     },
   };
 
@@ -1725,8 +1771,21 @@
     promoFlash: 0,
     manualStep: false,
     stepTargets: [],
+    // Interactive 'solve' mode state
+    solveMode: false,
+    solveDone: false,
+    selectedSq: null,
+    wrongSq: null,
+    wrongTimer: 0,
+    showHint: false,
+    feedbackMsg: '',
+    replyPending: false,
+    replyTimer: 0,
+    boardRect: null,
+    solveToggleRect: null,
+    hintRect: null,
 
-    init(idx) {
+    init(idx, keepSolve) {
       if (typeof idx === 'number') {
         this.puzzleIdx = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
       }
@@ -1742,6 +1801,115 @@
       this.promoFlash = 0;
       this.manualStep = false;
       this.stepTargets = [];
+      this.solveMode = Boolean(keepSolve);
+      this.solveDone = false;
+      this.selectedSq = null;
+      this.wrongSq = null;
+      this.wrongTimer = 0;
+      this.showHint = false;
+      this.feedbackMsg = '';
+      this.replyPending = false;
+      this.replyTimer = 0;
+    },
+
+    toggleSolveMode() {
+      const next = !this.solveMode;
+      this.init(this.puzzleIdx, next);
+      if (next) {
+        const side = CHESS_PUZZLES[this.puzzleIdx].toMove === 'w' ? 'white' : 'black';
+        this.feedbackMsg = `find ${side}'s move · click piece & square`;
+      }
+    },
+
+    isPlayerPiece(code) {
+      if (!code) return false;
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+      const isWhitePiece = code === code.toUpperCase();
+      return puz.toMove === 'w' ? isWhitePiece : !isWhitePiece;
+    },
+
+    handleBoardClick(clientX, clientY) {
+      if (!this.boardRect || this.solveDone || this.replyPending) return false;
+      const b = this.boardRect;
+      if (
+        clientX < b.x || clientX > b.x + b.size ||
+        clientY < b.y || clientY > b.y + b.size
+      ) {
+        return false;
+      }
+      const c = Math.max(0, Math.min(7, Math.floor((clientX - b.x) / b.sq)));
+      const r = Math.max(0, Math.min(7, Math.floor((clientY - b.y) / b.sq)));
+      const idx = r * 8 + c;
+      const piece = this.board[idx];
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+      const expected = puz.moves[this.ply];
+      if (!expected) return true;
+
+      if (!this.selectedSq) {
+        if (this.isPlayerPiece(piece)) {
+          this.selectedSq = { r, c, idx };
+          this.wrongSq = null;
+        }
+        return true;
+      }
+
+      // Clicking same square deselects
+      if (this.selectedSq.idx === idx) {
+        this.selectedSq = null;
+        return true;
+      }
+
+      // Clicking another own piece switches selection
+      if (this.isPlayerPiece(piece)) {
+        this.selectedSq = { r, c, idx };
+        this.wrongSq = null;
+        return true;
+      }
+
+      // Evaluate attempted move against expected solution move
+      const expFrom = sqToRC(expected.from);
+      const expTo = sqToRC(expected.to);
+      if (this.selectedSq.idx === expFrom.idx && idx === expTo.idx) {
+        // Correct move!
+        const moving = this.board[expFrom.idx];
+        this.board[expFrom.idx] = null;
+        this.board[expTo.idx] = expected.promo || moving;
+        this.lastFrom = expFrom;
+        this.lastTo = expTo;
+        this.promoFlash = 1;
+        this.selectedSq = null;
+        this.wrongSq = null;
+        this.showHint = false;
+        this.ply++;
+
+        if (this.ply >= puz.moves.length) {
+          this.solveDone = true;
+          this.phase = 'hold';
+          this.feedbackMsg = `solved ✓ · ${expected.san}`;
+        } else {
+          this.feedbackMsg = `correct! · ${expected.san}`;
+          this.replyPending = true;
+          this.replyTimer = 0;
+        }
+      } else {
+        this.wrongSq = { r, c, idx };
+        this.wrongTimer = 0.7;
+        this.selectedSq = null;
+        this.feedbackMsg = 'not quite · try again or click hint';
+      }
+      return true;
+    },
+
+    hitTestSolveUI(clientX, clientY) {
+      const inRect = (rect) =>
+        rect &&
+        clientX >= rect.x &&
+        clientX <= rect.x + rect.w &&
+        clientY >= rect.y &&
+        clientY <= rect.y + rect.h;
+      if (inRect(this.solveToggleRect)) return 'toggle';
+      if (this.solveMode && !this.solveDone && inRect(this.hintRect)) return 'hint';
+      return null;
     },
 
     goToPly(targetPly, manual) {
@@ -1773,6 +1941,7 @@
     },
 
     stepPly(delta) {
+      if (this.solveMode) this.solveMode = false;
       const puz = CHESS_PUZZLES[this.puzzleIdx];
       const cur = this.phase === 'anim' ? this.ply + (delta > 0 ? 1 : 0) : this.ply;
       const next = Math.max(0, Math.min(puz.moves.length, cur + delta));
@@ -1794,6 +1963,40 @@
       if (this.promoFlash > 0) {
         this.promoFlash = Math.max(0, this.promoFlash - dt * 1.4);
       }
+      if (this.wrongTimer > 0) {
+        this.wrongTimer = Math.max(0, this.wrongTimer - dt);
+        if (this.wrongTimer === 0) this.wrongSq = null;
+      }
+
+      if (this.solveMode) {
+        if (this.replyPending) {
+          this.replyTimer += dt;
+          if (this.replyTimer >= 0.52) {
+            this.replyPending = false;
+            const rep = puz.moves[this.ply];
+            if (rep) {
+              const from = sqToRC(rep.from);
+              const to = sqToRC(rep.to);
+              const pc = this.board[from.idx];
+              this.board[from.idx] = null;
+              this.board[to.idx] = rep.promo || pc;
+              this.lastFrom = from;
+              this.lastTo = to;
+              this.ply++;
+              if (this.ply >= puz.moves.length) {
+                this.solveDone = true;
+                this.phase = 'hold';
+                this.feedbackMsg = 'solved ✓';
+              } else {
+                const side = puz.toMove === 'w' ? 'white' : 'black';
+                this.feedbackMsg = `your turn · find ${side}'s follow-up`;
+              }
+            }
+          }
+        }
+        return;
+      }
+
       if (this.manualStep) return;
 
       this.phaseTimer += dt;
@@ -1853,6 +2056,9 @@
       const by = Math.round(stage.y + topPad + Math.max(0, (availH - boardSize) * 0.42));
 
       this.stepTargets = [];
+      this.boardRect = { x: bx, y: by, size: boardSize, sq };
+      this.solveToggleRect = null;
+      this.hintRect = null;
 
       ctx.save();
       if (stage.compact) ctx.globalAlpha = 0.88;
@@ -1868,7 +2074,7 @@
         `${puz.title.toLowerCase()} · ${puz.motif}`,
         bx + 12,
         by - 10,
-        Math.max(80, boardSize - 48)
+        Math.max(80, boardSize - 98)
       );
       ctx.beginPath();
       ctx.arc(bx + 4, by - 13.5, 3.6, 0, Math.PI * 2);
@@ -1878,10 +2084,40 @@
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Eval badge top-right of board
+      // Top-right clickable 'solve' / 'auto' toggle + eval badge
+      const toggleLabel = this.solveMode ? 'auto' : 'solve';
+      const evalW = this.solveMode && !this.solveDone ? 0 : 34;
+      const toggleX = bx + boardSize - evalW - 38;
+      const toggleRect = { x: toggleX - 4, y: by - 22, w: 42, h: 18 };
+      this.solveToggleRect = toggleRect;
+      const toggleHov =
+        pointer.inside &&
+        pointer.x >= toggleRect.x &&
+        pointer.x <= toggleRect.x + toggleRect.w &&
+        pointer.y >= toggleRect.y &&
+        pointer.y <= toggleRect.y + toggleRect.h;
+
       ctx.textAlign = 'right';
-      ctx.fillStyle = `rgba(${p.accentRgb}, 0.88)`;
-      ctx.fillText(puz.evalStr, bx + boardSize, by - 10);
+      ctx.font = this.solveMode ? '500 9.5px "IBM Plex Mono", monospace' : '400 9.5px "IBM Plex Mono", monospace';
+      ctx.fillStyle = this.solveMode || toggleHov ? p.accent : `rgba(${p.mutedRgb}, 0.78)`;
+      const toggleRightX = bx + boardSize - evalW;
+      ctx.fillText(toggleLabel, toggleRightX, by - 10);
+      // Subtle underline under solve/auto
+      const tw = ctx.measureText(toggleLabel).width;
+      ctx.beginPath();
+      ctx.moveTo(toggleRightX - tw, by - 7.5);
+      ctx.lineTo(toggleRightX, by - 7.5);
+      ctx.strokeStyle = this.solveMode || toggleHov
+        ? `rgba(${p.accentRgb}, 0.7)`
+        : `rgba(${p.inkRgb}, 0.2)`;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      if (!this.solveMode || this.solveDone) {
+        ctx.font = '400 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = `rgba(${p.accentRgb}, 0.88)`;
+        ctx.fillText(puz.evalStr, bx + boardSize, by - 10);
+      }
 
       // Draw 8x8 minimalist squares
       const lightSq = dark ? '#24221F' : '#FAF8F4';
@@ -1904,9 +2140,28 @@
         ctx.fillRect(bx + this.lastTo.c * sq, by + this.lastTo.r * sq, sq, sq);
       }
 
-      // Highlight upcoming key move origin subtly during pause
+      // Highlight selected square in solve mode
+      if (this.solveMode && this.selectedSq) {
+        const sx = bx + this.selectedSq.c * sq;
+        const sy = by + this.selectedSq.r * sq;
+        ctx.fillStyle = `rgba(${p.accentRgb}, ${dark ? 0.28 : 0.2})`;
+        ctx.fillRect(sx, sy, sq, sq);
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sx + 1, sy + 1, sq - 2, sq - 2);
+      }
+
+      // Brief feedback tint on wrong square attempt
+      if (this.solveMode && this.wrongSq && this.wrongTimer > 0) {
+        const wx = bx + this.wrongSq.c * sq;
+        const wy = by + this.wrongSq.r * sq;
+        ctx.fillStyle = `rgba(${p.inkRgb}, ${(this.wrongTimer * 0.28).toFixed(3)})`;
+        ctx.fillRect(wx, wy, sq, sq);
+      }
+
+      // Highlight upcoming key move origin subtly during auto pause
       const nextMv = this.ply < puz.moves.length ? puz.moves[this.ply] : null;
-      if (!this.manualStep && nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
+      if (!this.solveMode && !this.manualStep && nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
         const from = sqToRC(nextMv.from);
         const pulse = Math.min(1, (this.phaseTimer - 0.35) / 0.45);
         ctx.fillStyle = `rgba(${p.accentRgb}, ${(pulse * (dark ? 0.22 : 0.15)).toFixed(3)})`;
@@ -1930,11 +2185,21 @@
         }
       }
 
-      // Terracotta / gold move arrow
+      // Terracotta / gold move arrow (hidden during solve unless hint requested or solved)
       let arrowFrom = null;
       let arrowTo = null;
       let arrowAlpha = 0;
-      if (this.manualStep) {
+      if (this.solveMode) {
+        if (this.showHint && nextMv && !this.solveDone) {
+          arrowFrom = sqToRC(nextMv.from);
+          arrowTo = sqToRC(nextMv.to);
+          arrowAlpha = 0.72;
+        } else if (this.solveDone && this.lastFrom && this.lastTo) {
+          arrowFrom = this.lastFrom;
+          arrowTo = this.lastTo;
+          arrowAlpha = 0.72;
+        }
+      } else if (this.manualStep) {
         if (this.lastFrom && this.lastTo) {
           arrowFrom = this.lastFrom;
           arrowTo = this.lastTo;
@@ -2004,7 +2269,7 @@
         }
       }
 
-      // Expanding accent ring on under-promotion landing
+      // Expanding accent ring on under-promotion or correct solve move landing
       if (this.promoFlash > 0 && this.lastTo) {
         const px = bx + (this.lastTo.c + 0.5) * sq;
         const py = by + (this.lastTo.r + 0.5) * sq;
@@ -2017,7 +2282,7 @@
       }
 
       // Draw animated moving piece on top
-      if (this.phase === 'anim' && this.movingPiece && nextMv) {
+      if (!this.solveMode && this.phase === 'anim' && this.movingPiece && nextMv) {
         const from = sqToRC(nextMv.from);
         const to = sqToRC(nextMv.to);
         const t = this.animProgress;
@@ -2027,100 +2292,152 @@
         drawChessPiece(ctx, this.movingPiece, mx, my, sq, dark);
       }
 
-      // AlphaZero MCTS candidate-move policy bars + clickable ply step dots below board
+      // Below-board panel: interactive prompt + hint during solve mode, or MCTS policy bars + ply stepper
       if (showMcts) {
         const my = by + boardSize + 18;
-        ctx.font = '400 9.2px "IBM Plex Mono", monospace';
-        ctx.fillStyle = `rgba(${p.mutedRgb}, 0.68)`;
-        ctx.textAlign = 'left';
-        ctx.fillText('alphazero mcts policy', bx, my);
-
-        // Right-aligned interactive ply dots + ‹ › steppers
-        const nDots = puz.moves.length + 1;
-        const dotGap = 9.5;
-        const rightEdge = bx + boardSize;
-        const nextBtnX = rightEdge - 4;
-        const dotsRightX = nextBtnX - 13;
-        const dotsLeftX = dotsRightX - (nDots - 1) * dotGap;
-        const prevBtnX = dotsLeftX - 13;
-        const ctrlY = my - 3.2;
-
-        // ‹ button
-        const prevHov = pointer.inside && Math.hypot(pointer.x - prevBtnX, pointer.y - ctrlY) <= 8;
-        ctx.font = '500 11px "IBM Plex Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = this.ply > 0
-          ? (prevHov ? p.accent : `rgba(${p.inkRgb}, 0.62)`)
-          : `rgba(${p.mutedRgb}, 0.25)`;
-        ctx.fillText('‹', prevBtnX, my + 0.5);
-        this.stepTargets.push({ x: prevBtnX, y: ctrlY, r: 9, action: 'prev' });
-
-        // Ply dots (0 = start position, 1..N = each move)
-        for (let k = 0; k < nDots; k++) {
-          const dx = dotsLeftX + k * dotGap;
-          const isCur = k === this.ply;
-          const isKey = k > 0 && puz.moves[k - 1].key;
-          const dotHov = pointer.inside && Math.hypot(pointer.x - dx, pointer.y - ctrlY) <= 5.5;
-          ctx.beginPath();
-          ctx.arc(dx, ctrlY, isCur ? 3.0 : (dotHov ? 2.6 : 2.0), 0, Math.PI * 2);
-          if (isCur) {
-            ctx.fillStyle = p.accent;
-          } else if (k < this.ply) {
-            ctx.fillStyle = isKey ? `rgba(${p.accentRgb}, 0.55)` : `rgba(${p.inkRgb}, 0.42)`;
-          } else {
-            ctx.fillStyle = dotHov ? `rgba(${p.accentRgb}, 0.7)` : `rgba(${p.inkRgb}, 0.16)`;
-          }
-          ctx.fill();
-          this.stepTargets.push({ x: dx, y: ctrlY, r: 5.5, action: 'ply', ply: k });
-        }
-
-        // › button
-        const nextHov = pointer.inside && Math.hypot(pointer.x - nextBtnX, pointer.y - ctrlY) <= 8;
-        ctx.fillStyle = this.ply < puz.moves.length
-          ? (nextHov ? p.accent : `rgba(${p.inkRgb}, 0.62)`)
-          : `rgba(${p.mutedRgb}, 0.25)`;
-        ctx.fillText('›', nextBtnX, my + 0.5);
-        this.stepTargets.push({ x: nextBtnX, y: ctrlY, r: 9, action: 'next' });
-
-        const rowH = 15;
-        const labelW = Math.min(138, boardSize * 0.44);
-        const pctW = 30;
-        const trackX = bx + labelW + 8;
-        const trackW = Math.max(40, boardSize - labelW - pctW - 14);
-        const reveal = this.ply > 0 || this.manualStep ? 1 : Math.min(1, 0.35 + this.phaseTimer * 0.48);
-
-        for (let i = 0; i < puz.candidates.length; i++) {
-          const cand = puz.candidates[i];
-          const ry = my + 14 + i * rowH;
-
+        if (this.solveMode && !this.solveDone) {
+          ctx.font = '400 9.6px "IBM Plex Mono", monospace';
           ctx.textAlign = 'left';
-          ctx.font = cand.best
-            ? '500 9.5px "IBM Plex Mono", monospace'
-            : '400 9.2px "IBM Plex Mono", monospace';
-          ctx.fillStyle = cand.best
-            ? `rgba(${p.accentRgb}, 0.94)`
-            : `rgba(${p.mutedRgb}, 0.72)`;
-          ctx.fillText(cand.san, bx, ry);
+          ctx.fillStyle = this.feedbackMsg.startsWith('correct')
+            ? p.accent
+            : `rgba(${p.inkRgb}, 0.78)`;
+          ctx.fillText(
+            this.feedbackMsg || `find ${puz.toMove === 'w' ? 'white' : 'black'}'s move`,
+            bx,
+            my + 2
+          );
 
-          // Track hairline
-          const ty = ry - 3.2;
-          ctx.fillStyle = `rgba(${p.inkRgb}, 0.08)`;
-          ctx.fillRect(trackX, ty, trackW, 3.2);
-
-          // Animated bar fill
-          const fillW = trackW * cand.pct * reveal;
-          ctx.fillStyle = cand.best
-            ? `rgba(${p.accentRgb}, 0.85)`
-            : `rgba(${p.inkRgb}, 0.28)`;
-          ctx.fillRect(trackX, ty, fillW, 3.2);
-
-          // Percentage readout
+          // Clickable 'hint' button on right
+          const hintLabel = this.showHint ? 'hint shown' : 'hint';
+          const hRect = { x: bx + boardSize - 58, y: my - 11, w: 62, h: 18 };
+          this.hintRect = hRect;
+          const hintHov =
+            pointer.inside &&
+            pointer.x >= hRect.x &&
+            pointer.x <= hRect.x + hRect.w &&
+            pointer.y >= hRect.y &&
+            pointer.y <= hRect.y + hRect.h;
           ctx.textAlign = 'right';
+          ctx.fillStyle = this.showHint || hintHov ? p.accent : `rgba(${p.mutedRgb}, 0.78)`;
+          ctx.fillText(hintLabel, bx + boardSize, my + 2);
+          if (!this.showHint) {
+            const hw = ctx.measureText(hintLabel).width;
+            ctx.beginPath();
+            ctx.moveTo(bx + boardSize - hw, my + 4.5);
+            ctx.lineTo(bx + boardSize, my + 4.5);
+            ctx.strokeStyle = hintHov ? `rgba(${p.accentRgb}, 0.75)` : `rgba(${p.inkRgb}, 0.22)`;
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          }
+
+          // Subtle progress subtitle
+          ctx.textAlign = 'left';
           ctx.font = '400 9px "IBM Plex Mono", monospace';
-          ctx.fillStyle = cand.best
-            ? `rgba(${p.accentRgb}, 0.9)`
-            : `rgba(${p.mutedRgb}, 0.62)`;
-          ctx.fillText(`${Math.round(cand.pct * 100)}%`, bx + boardSize, ry);
+          ctx.fillStyle = `rgba(${p.mutedRgb}, 0.56)`;
+          ctx.fillText(
+            `ply ${this.ply}/${puz.moves.length} · click outside board for next puzzle`,
+            bx,
+            my + 20
+          );
+        } else {
+          ctx.font = '400 9.2px "IBM Plex Mono", monospace';
+          ctx.fillStyle = `rgba(${p.mutedRgb}, 0.68)`;
+          ctx.textAlign = 'left';
+          ctx.fillText(
+            this.solveDone ? 'solved ✓ · alphazero mcts policy' : 'alphazero mcts policy',
+            bx,
+            my
+          );
+
+          // Right-aligned interactive ply dots + ‹ › steppers
+          const nDots = puz.moves.length + 1;
+          const dotGap = 9.5;
+          const rightEdge = bx + boardSize;
+          const nextBtnX = rightEdge - 4;
+          const dotsRightX = nextBtnX - 13;
+          const dotsLeftX = dotsRightX - (nDots - 1) * dotGap;
+          const prevBtnX = dotsLeftX - 13;
+          const ctrlY = my - 3.2;
+
+          // ‹ button
+          const prevHov = pointer.inside && Math.hypot(pointer.x - prevBtnX, pointer.y - ctrlY) <= 8;
+          ctx.font = '500 11px "IBM Plex Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = this.ply > 0
+            ? (prevHov ? p.accent : `rgba(${p.inkRgb}, 0.62)`)
+            : `rgba(${p.mutedRgb}, 0.25)`;
+          ctx.fillText('‹', prevBtnX, my + 0.5);
+          this.stepTargets.push({ x: prevBtnX, y: ctrlY, r: 9, action: 'prev' });
+
+          // Ply dots (0 = start position, 1..N = each move)
+          for (let k = 0; k < nDots; k++) {
+            const dx = dotsLeftX + k * dotGap;
+            const isCur = k === this.ply;
+            const isKey = k > 0 && puz.moves[k - 1].key;
+            const dotHov = pointer.inside && Math.hypot(pointer.x - dx, pointer.y - ctrlY) <= 5.5;
+            ctx.beginPath();
+            ctx.arc(dx, ctrlY, isCur ? 3.0 : (dotHov ? 2.6 : 2.0), 0, Math.PI * 2);
+            if (isCur) {
+              ctx.fillStyle = p.accent;
+            } else if (k < this.ply) {
+              ctx.fillStyle = isKey ? `rgba(${p.accentRgb}, 0.55)` : `rgba(${p.inkRgb}, 0.42)`;
+            } else {
+              ctx.fillStyle = dotHov ? `rgba(${p.accentRgb}, 0.7)` : `rgba(${p.inkRgb}, 0.16)`;
+            }
+            ctx.fill();
+            this.stepTargets.push({ x: dx, y: ctrlY, r: 5.5, action: 'ply', ply: k });
+          }
+
+          // › button
+          const nextHov = pointer.inside && Math.hypot(pointer.x - nextBtnX, pointer.y - ctrlY) <= 8;
+          ctx.fillStyle = this.ply < puz.moves.length
+            ? (nextHov ? p.accent : `rgba(${p.inkRgb}, 0.62)`)
+            : `rgba(${p.mutedRgb}, 0.25)`;
+          ctx.fillText('›', nextBtnX, my + 0.5);
+          this.stepTargets.push({ x: nextBtnX, y: ctrlY, r: 9, action: 'next' });
+
+          const rowH = 15;
+          const labelW = Math.min(138, boardSize * 0.44);
+          const pctW = 30;
+          const trackX = bx + labelW + 8;
+          const trackW = Math.max(40, boardSize - labelW - pctW - 14);
+          const reveal = this.ply > 0 || this.manualStep || this.solveDone
+            ? 1
+            : Math.min(1, 0.35 + this.phaseTimer * 0.48);
+
+          for (let i = 0; i < puz.candidates.length; i++) {
+            const cand = puz.candidates[i];
+            const ry = my + 14 + i * rowH;
+
+            ctx.textAlign = 'left';
+            ctx.font = cand.best
+              ? '500 9.5px "IBM Plex Mono", monospace'
+              : '400 9.2px "IBM Plex Mono", monospace';
+            ctx.fillStyle = cand.best
+              ? `rgba(${p.accentRgb}, 0.94)`
+              : `rgba(${p.mutedRgb}, 0.72)`;
+            ctx.fillText(cand.san, bx, ry);
+
+            // Track hairline
+            const ty = ry - 3.2;
+            ctx.fillStyle = `rgba(${p.inkRgb}, 0.08)`;
+            ctx.fillRect(trackX, ty, trackW, 3.2);
+
+            // Animated bar fill
+            const fillW = trackW * cand.pct * reveal;
+            ctx.fillStyle = cand.best
+              ? `rgba(${p.accentRgb}, 0.85)`
+              : `rgba(${p.inkRgb}, 0.28)`;
+            ctx.fillRect(trackX, ty, fillW, 3.2);
+
+            // Percentage readout
+            ctx.textAlign = 'right';
+            ctx.font = '400 9px "IBM Plex Mono", monospace';
+            ctx.fillStyle = cand.best
+              ? `rgba(${p.accentRgb}, 0.9)`
+              : `rgba(${p.mutedRgb}, 0.62)`;
+            ctx.fillText(`${Math.round(cand.pct * 100)}%`, bx + boardSize, ry);
+          }
         }
       }
 
@@ -2133,14 +2450,20 @@
       const lineStr = played.length > 0
         ? played.join(' ')
         : `${puz.toMove === 'w' ? 'white' : 'black'} to move`;
-      const stepSuffix = this.manualStep ? ' · ←/→ step' : '';
+      const suffix = this.solveMode
+        ? (this.solveDone ? ' · <span class="status-accent">solved ✓</span>' : ' · solve mode')
+        : (this.manualStep ? ' · ←/→ step' : '');
       setStatus(
-        `<a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">chess ↗</a> · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}${stepSuffix}`
+        `<a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">chess ↗</a> · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}${suffix}`
       );
     },
 
     onClick() {
-      this.init(this.puzzleIdx + 1);
+      this.init(this.puzzleIdx + 1, this.solveMode);
+    },
+
+    stepPrev() {
+      this.init(this.puzzleIdx - 1, this.solveMode);
     },
   };
 
@@ -2170,6 +2493,8 @@
     );
   }
 
+  const BB6_SPEEDS = [1, 4, 16];
+
   const bb6Mode = {
     machineIdx: 0,
     table: null,
@@ -2182,9 +2507,12 @@
     maxP: 6,
     viewMinP: -10,
     viewMaxP: 10,
-    columns: [], // array of { ones: Int16Array, head, state, step }
+    columns: [], // array of { ones: Int16Array, head, state, step, rule }
     stepAccum: 0,
     maxCols: 340,
+    speedIdx: 0,
+    speedTargets: [],
+    lastRule: null,
 
     init(idx) {
       if (typeof idx === 'number') {
@@ -2202,6 +2530,8 @@
       this.viewMaxP = 12;
       this.columns = [];
       this.stepAccum = 0;
+      this.lastRule = null;
+      this.speedTargets = [];
 
       // Seed initial 28 columns so the ribbon is immediately alive on switch
       for (let i = 0; i < 28; i++) {
@@ -2211,6 +2541,7 @@
 
     advanceColumn(stepsPerCol) {
       if (this.halted) return;
+      let rule = this.lastRule;
       for (let k = 0; k < stepsPerCol; k++) {
         const sym = this.tape.get(this.head) || 0;
         const tr = this.table[this.state][sym];
@@ -2218,6 +2549,13 @@
           this.halted = true;
           break;
         }
+        rule = {
+          q: this.state,
+          sym,
+          write: tr.write,
+          dir: tr.dir,
+          next: tr.next,
+        };
         if (tr.write) {
           this.tape.set(this.head, 1);
         } else {
@@ -2229,6 +2567,7 @@
         if (this.head < this.minP) this.minP = this.head;
         if (this.head > this.maxP) this.maxP = this.head;
       }
+      this.lastRule = rule;
 
       const ones = new Int16Array(this.tape.size);
       let j = 0;
@@ -2240,6 +2579,7 @@
         head: this.head,
         state: this.state,
         step: this.step,
+        rule,
       });
 
       const stage = getStageRect();
@@ -2249,10 +2589,35 @@
       }
     },
 
+    hitTestSpeed(clientX, clientY) {
+      for (let i = 0; i < this.speedTargets.length; i++) {
+        const t = this.speedTargets[i];
+        if (
+          clientX >= t.x &&
+          clientX <= t.x + t.w &&
+          clientY >= t.y &&
+          clientY <= t.y + t.h
+        ) {
+          return t.idx;
+        }
+      }
+      return -1;
+    },
+
+    formatRule(r) {
+      if (!r) return '';
+      const q = String.fromCharCode(65 + r.q);
+      const nq = String.fromCharCode(65 + r.next);
+      const d = r.dir > 0 ? 'R' : 'L';
+      return `(${q},${r.sym})→(${r.write},${d},${nq})`;
+    },
+
     update(dt) {
-      // Smooth ~45 columns/second at 3 TM steps per column for luminous space-time geometry
+      const mult = BB6_SPEEDS[this.speedIdx] || 1;
+      // Smooth ~44 columns/second at variable TM steps per column
       this.stepAccum += dt * 44;
-      const stepsPerCol = this.step < 240 ? 2 : this.step < 1400 ? 4 : 6;
+      const baseSteps = this.step < 240 ? 2 : this.step < 1400 ? 4 : 6;
+      const stepsPerCol = baseSteps * mult;
       while (this.stepAccum >= 1) {
         this.stepAccum -= 1;
         this.advanceColumn(stepsPerCol);
@@ -2282,6 +2647,8 @@
       const cellH = Math.max(1.5, Math.min(7.5, plotH / spanP));
 
       const posToY = (pos) => plotY + ((pos - this.viewMinP) / spanP) * plotH;
+
+      this.speedTargets = [];
 
       ctx.save();
       if (stage.compact) ctx.globalAlpha = 0.8;
@@ -2361,26 +2728,99 @@
         ctx.fillText(stChar, hx + 8, hy + 3.5);
       }
 
-      // Subtle TNF header above ribbon
+      // Hover crosshair & transition rule inspector on the space-time ribbon
+      let inspectedCol = null;
+      if (
+        pointer.inside &&
+        nCols > 0 &&
+        pointer.x >= plotX &&
+        pointer.x <= plotX + nCols * colW &&
+        pointer.y >= plotY &&
+        pointer.y <= plotY + plotH
+      ) {
+        const ci = Math.max(0, Math.min(nCols - 1, Math.floor((pointer.x - plotX) / colW)));
+        inspectedCol = cols[ci];
+        const cx = plotX + ci * colW + colW * 0.5;
+        const cy = posToY(inspectedCol.head);
+
+        ctx.beginPath();
+        ctx.moveTo(cx, plotY);
+        ctx.lineTo(cx, plotY + plotH);
+        ctx.strokeStyle = `rgba(${p.accentRgb}, 0.32)`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = p.accent;
+        ctx.fill();
+
+        if (inspectedCol.rule) {
+          const tag = `t=${inspectedCol.step.toLocaleString()} · ${this.formatRule(inspectedCol.rule)}`;
+          ctx.font = '400 9.5px "IBM Plex Mono", monospace';
+          const tw = ctx.measureText(tag).width;
+          const onLeft = cx > plotX + plotW * 0.56;
+          const tx = onLeft ? cx - 8 - tw : cx + 8;
+          const ty = Math.max(plotY + 14, Math.min(plotY + plotH - 8, cy - 8));
+          ctx.fillStyle = p.bg;
+          ctx.globalAlpha = 0.92;
+          ctx.fillRect(tx - 4, ty - 10, tw + 8, 14);
+          ctx.globalAlpha = stage.compact ? 0.8 : 1;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = p.accent;
+          ctx.fillText(tag, tx, ty);
+        }
+      }
+
+      // Subtle TNF header above ribbon + clickable speed selector (1× · 4× · 16×)
       ctx.font = '400 10px "IBM Plex Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillStyle = `rgba(${p.mutedRgb}, 0.62)`;
       ctx.fillText(
         `cryptid ${this.machineIdx + 1}/${BB6_CRYPTIDS.length} · ${BB6_CRYPTIDS[this.machineIdx]}`,
         plotX,
-        plotY - 12
+        plotY - 12,
+        Math.max(90, plotW - 92)
       );
+
+      // Right-aligned clickable speed controls
+      let sx = plotX + plotW;
+      ctx.font = '400 9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let i = BB6_SPEEDS.length - 1; i >= 0; i--) {
+        const label = `${BB6_SPEEDS[i]}×`;
+        const w = ctx.measureText(label).width;
+        const rect = { x: sx - w - 4, y: plotY - 23, w: w + 8, h: 16, idx: i };
+        this.speedTargets.push(rect);
+        const hov =
+          pointer.inside &&
+          pointer.x >= rect.x &&
+          pointer.x <= rect.x + rect.w &&
+          pointer.y >= rect.y &&
+          pointer.y <= rect.y + rect.h;
+        const active = i === this.speedIdx;
+        ctx.font = active ? '500 9.5px "IBM Plex Mono", monospace' : '400 9.5px "IBM Plex Mono", monospace';
+        ctx.fillStyle = active || hov ? p.accent : `rgba(${p.mutedRgb}, 0.6)`;
+        ctx.fillText(label, sx, plotY - 12);
+        sx -= w + 12;
+      }
 
       ctx.restore();
 
-      const stChar = String.fromCharCode(65 + this.state);
+      const activeRule = (inspectedCol && inspectedCol.rule) || this.lastRule;
+      const ruleText = activeRule ? ` · ${this.formatRule(activeRule)}` : '';
+      const stepShown = inspectedCol ? inspectedCol.step : this.step;
       setStatus(
-        `bb(6) · <span class="status-accent">${this.machineIdx + 1}/${BB6_CRYPTIDS.length}</span> · ${BB6_CRYPTIDS[this.machineIdx]} · step ${this.step.toLocaleString()} · q=${stChar}`
+        `bb(6) · <span class="status-accent">${this.machineIdx + 1}/${BB6_CRYPTIDS.length}</span> · ${BB6_SPEEDS[this.speedIdx]}× · step ${stepShown.toLocaleString()}${ruleText}`
       );
     },
 
     onClick() {
       this.init(this.machineIdx + 1);
+    },
+
+    stepPrev() {
+      this.init(this.machineIdx - 1);
     },
   };
 
@@ -3060,6 +3500,10 @@
     onClick() {
       this.init(this.gameIdx + 1);
     },
+
+    stepPrev() {
+      this.init(this.gameIdx - 1);
+    },
   };
 
   /* ========================================================================
@@ -3200,7 +3644,7 @@
     }
   });
 
-  // Pointer listeners on canvas (distinguish clean click, drag-orbit, Origami fold bar scrub, and Chess ply step)
+  // Pointer listeners on canvas (clean click, drag-orbit, Origami fold/nav, Chess solve/step, BB(6) speed, mobile swipe)
   canvas.addEventListener('pointerdown', function (e) {
     pointer.down = true;
     pointer.dragging = false;
@@ -3209,7 +3653,9 @@
     pointer.lastX = e.clientX;
     pointer.lastY = e.clientY;
     if (activeMode === 'origami') {
-      if (origamiMode.hitTestBar(e.clientX, e.clientY)) {
+      if (origamiMode.hitTestNav(e.clientX, e.clientY)) {
+        canvas.style.cursor = 'pointer';
+      } else if (origamiMode.hitTestBar(e.clientX, e.clientY)) {
         origamiMode.scrubbingBar = true;
         pointer.dragging = true;
         origamiMode.scrubAtClientX(e.clientX);
@@ -3241,7 +3687,7 @@
       if (Math.hypot(e.clientX - pointer.downX, e.clientY - pointer.downY) > 6) {
         pointer.dragging = true;
       }
-      if (activeMode === 'origami' && pointer.dragging) {
+      if (activeMode === 'origami' && pointer.dragging && W > 640) {
         origamiMode.onDrag(dx, dy);
         if (reducedMotion) {
           origamiMode.yawOffset = origamiMode.targetYaw;
@@ -3250,7 +3696,13 @@
         }
       }
     } else if (activeMode === 'origami') {
-      canvas.style.cursor = origamiMode.hitTestBar(e.clientX, e.clientY) ? 'ew-resize' : 'grab';
+      if (origamiMode.hitTestNav(e.clientX, e.clientY)) {
+        canvas.style.cursor = 'pointer';
+      } else if (origamiMode.hitTestBar(e.clientX, e.clientY)) {
+        canvas.style.cursor = 'ew-resize';
+      } else {
+        canvas.style.cursor = 'grab';
+      }
     }
   });
 
@@ -3258,14 +3710,69 @@
     if (!pointer.down) return;
     const wasDragging = pointer.dragging;
     const wasScrubbing = origamiMode.scrubbingBar;
+    const totalDx = e.clientX - pointer.downX;
+    const totalDy = e.clientY - pointer.downY;
     pointer.down = false;
     pointer.dragging = false;
     origamiMode.scrubbingBar = false;
     if (activeMode === 'origami') {
-      canvas.style.cursor = origamiMode.hitTestBar(e.clientX, e.clientY) ? 'ew-resize' : 'grab';
+      canvas.style.cursor = origamiMode.hitTestNav(e.clientX, e.clientY)
+        ? 'pointer'
+        : origamiMode.hitTestBar(e.clientX, e.clientY)
+          ? 'ew-resize'
+          : 'grab';
     }
+
+    // Mobile horizontal swipe gestures inside the dedicated mobile canvas slot
+    if (
+      W <= 640 &&
+      !wasScrubbing &&
+      mobileSlotEl &&
+      Math.abs(totalDx) > 42 &&
+      Math.abs(totalDx) > Math.abs(totalDy) * 1.35
+    ) {
+      const r = mobileSlotEl.getBoundingClientRect();
+      if (pointer.downY >= r.top && pointer.downY <= r.bottom) {
+        if (totalDx < 0) {
+          modes[activeMode].onClick();
+        } else if (typeof modes[activeMode].stepPrev === 'function') {
+          modes[activeMode].stepPrev();
+        }
+        if (reducedMotion) {
+          seedStaticSnapshot(activeMode);
+          renderOnce();
+        }
+        return;
+      }
+    }
+
     if (!wasDragging && !wasScrubbing && e.target === canvas) {
-      if (activeMode === 'chess') {
+      if (activeMode === 'origami') {
+        const navHit = origamiMode.hitTestNav(e.clientX, e.clientY);
+        if (navHit) {
+          origamiMode.stepModel(navHit.delta);
+          if (reducedMotion) {
+            seedStaticSnapshot('origami');
+            renderOnce();
+          }
+          return;
+        }
+      } else if (activeMode === 'chess') {
+        const uiHit = chessMode.hitTestSolveUI(e.clientX, e.clientY);
+        if (uiHit === 'toggle') {
+          chessMode.toggleSolveMode();
+          if (reducedMotion) renderOnce();
+          return;
+        }
+        if (uiHit === 'hint') {
+          chessMode.showHint = true;
+          if (reducedMotion) renderOnce();
+          return;
+        }
+        if (chessMode.solveMode && chessMode.handleBoardClick(e.clientX, e.clientY)) {
+          if (reducedMotion) renderOnce();
+          return;
+        }
         const hit = chessMode.hitTestStep(e.clientX, e.clientY);
         if (hit) {
           if (hit.action === 'prev') chessMode.stepPly(-1);
@@ -3274,7 +3781,15 @@
           if (reducedMotion) renderOnce();
           return;
         }
+      } else if (activeMode === 'bb6') {
+        const spIdx = bb6Mode.hitTestSpeed(e.clientX, e.clientY);
+        if (spIdx >= 0) {
+          bb6Mode.speedIdx = spIdx;
+          if (reducedMotion) renderOnce();
+          return;
+        }
       }
+
       modes[activeMode].onClick();
       if (reducedMotion) {
         seedStaticSnapshot(activeMode);

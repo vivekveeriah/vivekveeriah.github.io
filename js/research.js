@@ -16,7 +16,7 @@
       selected: true,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2610.22603',
-      demoUrl: './?mode=bb6',
+      demoUrl: '/?mode=bb6',
       keywords: 'busy beaver bb6 lean formal verification cryptids',
     },
     {
@@ -32,7 +32,7 @@
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2606.26299',
       extraLink: { label: 'web', url: 'https://www.tomzahavy.com/origami-design/' },
-      demoUrl: './?mode=origami',
+      demoUrl: '/?mode=origami',
       keywords: 'origami design crease patterns flat foldable',
     },
     {
@@ -47,7 +47,7 @@
       selected: true,
       linkLabel: 'paper',
       url: 'https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/',
-      demoUrl: './?mode=lean',
+      demoUrl: '/?mode=lean',
       keywords: 'alphaproof imo 2024 lean formal math',
     },
     {
@@ -62,7 +62,7 @@
       selected: true,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2510.23881',
-      demoUrl: './?mode=chess',
+      demoUrl: '/?mode=chess',
       keywords: 'chess puzzles creative reinforcement learning',
     },
     {
@@ -77,7 +77,7 @@
       selected: false,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2510.23772',
-      demoUrl: './?mode=chess',
+      demoUrl: '/?mode=chess',
       keywords: 'chess grandmasters compositions creativity',
     },
     {
@@ -401,7 +401,7 @@
     const lb = ensureLightbox();
     lastTriggerEl = trigger || null;
     const img = lb.querySelector('#lightboxImg');
-    img.src = `${paper.thumb}?v=11`;
+    img.src = `${paper.thumb}?v=12`;
     img.alt = paper.thumbAlt;
     lb.querySelector('#lightboxTitle').textContent = `${paper.title} (${paper.venue}, ${paper.year})`;
     let linksHtml = `<a class="paper-link" href="${paper.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(paper.linkLabel)} ↗</a>`;
@@ -451,16 +451,27 @@
     const years = Array.from(byYear.keys()).sort((a, b) => b - a);
     let html = '';
 
+    if (activeFilter === 'All' && !searchQuery.trim() && years.length > 3) {
+      html += '<nav class="year-jump" aria-label="Jump to year">';
+      html += years
+        .map(
+          (yr) =>
+            `<a href="#year-${yr}" class="year-jump-link" data-jump-year="${yr}">${yr}</a>`
+        )
+        .join('<span class="paper-sep" aria-hidden="true">·</span>');
+      html += '</nav>';
+    }
+
     for (const year of years) {
       const group = byYear.get(year);
-      html += `<section class="year-group" aria-label="Publications from ${year}">`;
+      html += `<section id="year-${year}" class="year-group" aria-label="Publications from ${year}">`;
       html += `<h2 class="year-heading">${year}</h2>`;
       html += '<ol class="paper-list">';
       for (const p of group) {
         const paperIdx = PAPERS.indexOf(p);
         html += '<li class="paper-item">';
         html += `<button type="button" class="paper-thumb" data-paper-idx="${paperIdx}" aria-label="Enlarge figure for ${escapeHtml(p.title)}">`;
-        html += `<img src="${p.thumb}?v=11" alt="${escapeHtml(p.thumbAlt)}" width="900" height="600" decoding="async">`;
+        html += `<img src="${p.thumb}?v=12" alt="${escapeHtml(p.thumbAlt)}" width="900" height="600" decoding="async">`;
         html += '</button>';
         html += '<div class="paper-body">';
         html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
@@ -489,6 +500,16 @@
   }
 
   listEl.addEventListener('click', function (e) {
+    const jump = e.target.closest('.year-jump-link');
+    if (jump) {
+      e.preventDefault();
+      const target = document.getElementById('year-' + jump.dataset.jumpYear);
+      if (target) {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
+      return;
+    }
     const btn = e.target.closest('.paper-thumb');
     if (!btn) return;
     const idx = Number(btn.dataset.paperIdx);
