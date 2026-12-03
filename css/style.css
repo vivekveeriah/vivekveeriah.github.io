@@ -1024,6 +1024,26 @@ body.page-research .site-footer {
   font-weight: 500;
 }
 
+.authors-toggle {
+  appearance: none;
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--rule-strong);
+  padding: 0 0 1px;
+  margin-left: 0.42rem;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.015em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.authors-toggle:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
 .paper-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1038,24 +1058,74 @@ body.page-research .site-footer {
   color: var(--ink-muted);
 }
 
+.paper-note {
+  font-size: 0.88rem;
+  color: var(--accent);
+}
+
 .paper-sep {
   color: var(--ink-faint);
   user-select: none;
 }
 
 .paper-link {
+  appearance: none;
+  background: none;
+  border: none;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
+  padding: 0 0 1px;
   font-family: var(--font-mono);
   font-size: 0.74rem;
   letter-spacing: 0.02em;
   color: var(--accent);
   text-decoration: none;
-  border-bottom: 1px solid rgba(var(--accent-rgb), 0.35);
-  padding-bottom: 1px;
+  cursor: pointer;
   transition: border-color 150ms ease, opacity 150ms ease;
 }
 
 .paper-link:hover {
   border-bottom-color: var(--accent);
+}
+
+.bibtex-drawer {
+  position: relative;
+  margin-top: 0.55rem;
+  padding: 0.72rem 0.9rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.bibtex-drawer pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  line-height: 1.52;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bibtex-copy-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  appearance: none;
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.bibtex-copy-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .empty-state {
@@ -1470,7 +1540,10 @@ body.page-research .site-footer {
   .reading-progress,
   .lightbox-backdrop,
   .shortcut-overlay,
-  .paper-thumb::after {
+  .paper-thumb::after,
+  .authors-toggle,
+  .paper-bibtex-btn,
+  .bibtex-drawer {
     display: none !important;
   }
 

@@ -43,10 +43,12 @@
       summary: 'Introduces AlphaProof, an AlphaZero-inspired RL prover with Test-Time RL in Lean that achieved silver-medal performance at IMO 2024.',
       authors: 'Thomas Hubert, Rishi Mehta, Laurent Sartran, Miklós Z. Horváth, Goran Žužić, Eric Wieser, Aja Huang, Julian Schrittwieser, Yannick Schroecker, Hussain Masoom, Ottavia Bertolli, Tom Zahavy, Amol Mandhane, Jessica Yung, Iuliya Beloshapka, Borja Ibarz, Vivek Veeriah, Lei Yu, Oliver Nash, Paul Lezeau, Salvatore Mercuri, Calle Sönne, Bhavik Mehta, Alex Davies, Daniel Zheng, Fabian Pedregosa, Yin Li, Ingrid von Glehn, Mark Rowland, Samuel Albanie, Ameya Velingker, Simon Schmitt, Edward Lockhart, Henryk Michalewski, Nicolas Sonnerat, Demis Hassabis, Pushmeet Kohli, David Silver',
       venue: 'Nature',
+      note: 'Silver-medal standard at IMO 2024',
       category: 'Reasoning',
       selected: true,
       linkLabel: 'paper',
       url: 'https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/',
+      extraLink: { label: 'blog', url: 'https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/' },
       demoUrl: '/?mode=lean',
       keywords: 'alphaproof imo 2024 lean formal math',
     },
@@ -92,6 +94,7 @@
       selected: false,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2410.14968',
+      extraLink: { label: 'code', url: 'https://github.com/RPM-lab-UMN/auginsert' },
       keywords: 'robotics visual force assembly peg in hole',
     },
     {
@@ -289,6 +292,8 @@
   let activeFilter = 'Selected';
   let searchQuery = '';
   let lastTriggerEl = null;
+  const expandedAuthors = new Set();
+  const openBibtex = new Set();
 
   // Populate subtle monospace counts beside each category filter button
   (function populateFilterCounts() {
@@ -345,18 +350,152 @@
       .replace(/"/g, '&quot;');
   }
 
-  function formatAuthors(authors) {
-    return escapeHtml(authors).replace(
-      /Vivek Veeriah/g,
-      '<span class="author-self">Vivek Veeriah</span>'
+  function highlightSelf(name) {
+    return name === 'Vivek Veeriah'
+      ? '<span class="author-self">Vivek Veeriah</span>'
+      : escapeHtml(name);
+  }
+
+  function formatAuthors(authors, paperIdx) {
+    const list = authors.split(/,\s*/);
+    if (list.length <= 10) {
+      return list.map(highlightSelf).join(', ');
+    }
+    if (expandedAuthors.has(paperIdx)) {
+      return (
+        list.map(highlightSelf).join(', ') +
+        `<button type="button" class="authors-toggle" data-paper-idx="${paperIdx}" aria-expanded="true">show less</button>`
+      );
+    }
+    const selfIdx = list.indexOf('Vivek Veeriah');
+    const head = list.slice(0, 3).map(highlightSelf).join(', ');
+    const tail = highlightSelf(list[list.length - 1]);
+    let preview;
+    let hiddenCount;
+    if (selfIdx > 2 && selfIdx < list.length - 1) {
+      preview = `${head}, …, ${highlightSelf('Vivek Veeriah')}, …, ${tail}`;
+      hiddenCount = list.length - 5;
+    } else {
+      preview = `${head}, …, ${tail}`;
+      hiddenCount = list.length - 4;
+    }
+    return (
+      preview +
+      `<button type="button" class="authors-toggle" data-paper-idx="${paperIdx}" aria-expanded="false">+${hiddenCount} more</button>`
     );
+  }
+
+  function slugAscii(str) {
+    return str
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  function buildBibtex(p) {
+    const authorsList = p.authors.split(/,\s*/);
+    const firstParts = authorsList[0].trim().split(/\s+/);
+    const firstLast = slugAscii(firstParts[firstParts.length - 1] || 'author');
+    const stop = new Set(['a', 'an', 'the', 'at', 'on', 'in', 'of', 'for', 'to', 'with', 'how', 'should']);
+    const titleWords = p.title
+      .replace(/[^A-Za-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w && !stop.has(w.toLowerCase()));
+    const kw = slugAscii(titleWords[0] || 'paper');
+    const key = `${firstLast}${p.year}${kw}`;
+    const bibAuthors = authorsList.join(' and ');
+    const arxivMatch = p.url && p.url.match(/arxiv\.org\/abs\/([0-9]+\.[0-9]+)/);
+    const arxivId = arxivMatch ? arxivMatch[1] : null;
+    const doiMatch = p.url && p.url.match(/doi\.org\/(.+)$/);
+    const doi = doiMatch ? doiMatch[1] : null;
+
+    if (p.venue.includes('Ph.D. Dissertation')) {
+      const lines = [
+        `@phdthesis{${key},`,
+        `  title={${p.title}},`,
+        `  author={${bibAuthors}},`,
+        `  school={University of Michigan},`,
+        `  year={${p.year}},`,
+      ];
+      if (doi) lines.push(`  doi={${doi}},`);
+      lines.push(`  url={${p.url}}`);
+      lines.push('}');
+      return lines.join('\n');
+    }
+
+    if (p.venue === 'Nature') {
+      return [
+        `@article{${key},`,
+        `  title={${p.title}},`,
+        `  author={${bibAuthors}},`,
+        `  journal={Nature},`,
+        `  year={${p.year}},`,
+        `  url={${p.url}}`,
+        '}',
+      ].join('\n');
+    }
+
+    if (p.venue === 'arXiv preprint') {
+      const lines = [
+        `@article{${key},`,
+        `  title={${p.title}},`,
+        `  author={${bibAuthors}},`,
+        `  journal={arXiv preprint${arxivId ? ' arXiv:' + arxivId : ''}},`,
+        `  year={${p.year}},`,
+        `  url={${p.url}}`,
+        '}',
+      ];
+      return lines.join('\n');
+    }
+
+    const lines = [
+      `@inproceedings{${key},`,
+      `  title={${p.title}},`,
+      `  author={${bibAuthors}},`,
+      `  booktitle={${p.venue}},`,
+      `  year={${p.year}},`,
+    ];
+    if (arxivId) {
+      lines.push(`  eprint={${arxivId}},`);
+      lines.push(`  archivePrefix={arXiv},`);
+    }
+    lines.push(`  url={${p.url}}`);
+    lines.push('}');
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => {});
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_) {}
+    return Promise.resolve();
+  }
+
+  function flashButtonLabel(btn, tempText, restoreText) {
+    if (!btn) return;
+    btn.textContent = tempText;
+    clearTimeout(btn._flashTimer);
+    btn._flashTimer = setTimeout(() => {
+      if (btn.isConnected) btn.textContent = restoreText;
+    }, 1600);
   }
 
   function matchesFilter(paper) {
     const q = searchQuery.trim().toLowerCase();
     // When searching on default 'Selected' tab, search across all papers for smooth discovery
     if (q) {
-      const hay = `${paper.title} ${paper.summary} ${paper.authors} ${paper.venue} ${paper.year} ${paper.category} ${paper.keywords}`.toLowerCase();
+      const hay = `${paper.title} ${paper.summary} ${paper.authors} ${paper.venue} ${paper.note || ''} ${paper.year} ${paper.category} ${paper.keywords}`.toLowerCase();
       if (!hay.includes(q)) return false;
       if (activeFilter !== 'Selected' && activeFilter !== 'All') {
         return paper.category === activeFilter;
@@ -469,6 +608,7 @@
       html += '<ol class="paper-list">';
       for (const p of group) {
         const paperIdx = PAPERS.indexOf(p);
+        const bibOpen = openBibtex.has(paperIdx);
         html += '<li class="paper-item">';
         html += `<button type="button" class="paper-thumb" data-paper-idx="${paperIdx}" aria-label="Enlarge figure for ${escapeHtml(p.title)}">`;
         html += `<img src="${p.thumb}?v=12" alt="${escapeHtml(p.thumbAlt)}" width="900" height="600" decoding="async">`;
@@ -476,9 +616,13 @@
         html += '<div class="paper-body">';
         html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
         html += `<div class="paper-summary">${escapeHtml(p.summary)}</div>`;
-        html += `<div class="paper-authors">${formatAuthors(p.authors)}</div>`;
+        html += `<div class="paper-authors">${formatAuthors(p.authors, paperIdx)}</div>`;
         html += '<div class="paper-meta">';
         html += `<span class="paper-venue">${escapeHtml(p.venue)}</span>`;
+        if (p.note) {
+          html += '<span class="paper-sep" aria-hidden="true">·</span>';
+          html += `<span class="paper-note">${escapeHtml(p.note)}</span>`;
+        }
         html += '<span class="paper-sep" aria-hidden="true">·</span>';
         html += `<a class="paper-link" href="${p.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.linkLabel)}</a>`;
         if (p.extraLink) {
@@ -489,7 +633,15 @@
           html += '<span class="paper-sep" aria-hidden="true">·</span>';
           html += `<a class="paper-link" href="${p.demoUrl}">demo</a>`;
         }
+        html += '<span class="paper-sep" aria-hidden="true">·</span>';
+        html += `<button type="button" class="paper-link paper-bibtex-btn" data-paper-idx="${paperIdx}" aria-expanded="${bibOpen ? 'true' : 'false'}">bibtex</button>`;
         html += '</div>';
+        if (bibOpen) {
+          html += `<div class="bibtex-drawer" data-paper-idx="${paperIdx}">`;
+          html += `<button type="button" class="bibtex-copy-btn" data-paper-idx="${paperIdx}">copy</button>`;
+          html += `<pre>${escapeHtml(buildBibtex(p))}</pre>`;
+          html += '</div>';
+        }
         html += '</div>';
         html += '</li>';
       }
@@ -510,6 +662,48 @@
       }
       return;
     }
+
+    const authBtn = e.target.closest('.authors-toggle');
+    if (authBtn) {
+      const idx = Number(authBtn.dataset.paperIdx);
+      if (!Number.isNaN(idx) && PAPERS[idx]) {
+        if (expandedAuthors.has(idx)) expandedAuthors.delete(idx);
+        else expandedAuthors.add(idx);
+        render();
+      }
+      return;
+    }
+
+    const bibBtn = e.target.closest('.paper-bibtex-btn');
+    if (bibBtn) {
+      const idx = Number(bibBtn.dataset.paperIdx);
+      if (!Number.isNaN(idx) && PAPERS[idx]) {
+        const opening = !openBibtex.has(idx);
+        if (opening) {
+          openBibtex.add(idx);
+          copyText(buildBibtex(PAPERS[idx]));
+        } else {
+          openBibtex.delete(idx);
+        }
+        render();
+        if (opening) {
+          const freshBtn = listEl.querySelector(`.paper-bibtex-btn[data-paper-idx="${idx}"]`);
+          flashButtonLabel(freshBtn, 'copied ✓', 'bibtex');
+        }
+      }
+      return;
+    }
+
+    const copyBtn = e.target.closest('.bibtex-copy-btn');
+    if (copyBtn) {
+      const idx = Number(copyBtn.dataset.paperIdx);
+      if (!Number.isNaN(idx) && PAPERS[idx]) {
+        copyText(buildBibtex(PAPERS[idx]));
+        flashButtonLabel(copyBtn, 'copied ✓', 'copy');
+      }
+      return;
+    }
+
     const btn = e.target.closest('.paper-thumb');
     if (!btn) return;
     const idx = Number(btn.dataset.paperIdx);
