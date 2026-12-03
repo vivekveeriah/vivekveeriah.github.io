@@ -831,6 +831,7 @@
         this.prepareBundle(data);
         this.cache.set(slug, data);
         this.errorMsg = '';
+        if (typeof this.onModelLoaded === 'function') this.onModelLoaded();
         // Preload next model quietly
         const nextIdx = (idx + 1) % this.catalog.length;
         const nextSlug = this.catalog[nextIdx].slug;
@@ -1722,6 +1723,8 @@
     lastFrom: null,
     lastTo: null,
     promoFlash: 0,
+    manualStep: false,
+    stepTargets: [],
 
     init(idx) {
       if (typeof idx === 'number') {
@@ -1737,15 +1740,63 @@
       this.lastFrom = null;
       this.lastTo = null;
       this.promoFlash = 0;
+      this.manualStep = false;
+      this.stepTargets = [];
+    },
+
+    goToPly(targetPly, manual) {
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+      const clamped = Math.max(0, Math.min(puz.moves.length, targetPly));
+      const board = parseFenBoard(puz.fen);
+      let lastFrom = null;
+      let lastTo = null;
+      for (let i = 0; i < clamped; i++) {
+        const mv = puz.moves[i];
+        const from = sqToRC(mv.from);
+        const to = sqToRC(mv.to);
+        const piece = board[from.idx];
+        board[from.idx] = null;
+        board[to.idx] = mv.promo || piece;
+        lastFrom = from;
+        lastTo = to;
+      }
+      this.board = board;
+      this.ply = clamped;
+      this.movingPiece = null;
+      this.lastFrom = lastFrom;
+      this.lastTo = lastTo;
+      this.phase = clamped >= puz.moves.length ? 'hold' : 'pause';
+      this.phaseTimer = 1.0;
+      this.animProgress = 0;
+      this.promoFlash = clamped > 0 && puz.moves[clamped - 1].promo ? 1 : 0;
+      if (manual !== false) this.manualStep = true;
+    },
+
+    stepPly(delta) {
+      const puz = CHESS_PUZZLES[this.puzzleIdx];
+      const cur = this.phase === 'anim' ? this.ply + (delta > 0 ? 1 : 0) : this.ply;
+      const next = Math.max(0, Math.min(puz.moves.length, cur + delta));
+      this.goToPly(next, true);
+    },
+
+    hitTestStep(clientX, clientY) {
+      for (let i = 0; i < this.stepTargets.length; i++) {
+        const t = this.stepTargets[i];
+        if (Math.hypot(clientX - t.x, clientY - t.y) <= t.r) {
+          return t;
+        }
+      }
+      return null;
     },
 
     update(dt) {
       const puz = CHESS_PUZZLES[this.puzzleIdx];
-      this.phaseTimer += dt;
       if (this.promoFlash > 0) {
         this.promoFlash = Math.max(0, this.promoFlash - dt * 1.4);
       }
+      if (this.manualStep) return;
 
+      this.phaseTimer += dt;
       if (this.phase === 'pause') {
         const waitDur = this.ply === 0 ? 1.55 : (puz.moves[this.ply] && puz.moves[this.ply].key ? 1.35 : 0.72);
         if (this.phaseTimer >= waitDur) {
@@ -1801,6 +1852,8 @@
       const bx = Math.round(stage.cx - boardSize * 0.5);
       const by = Math.round(stage.y + topPad + Math.max(0, (availH - boardSize) * 0.42));
 
+      this.stepTargets = [];
+
       ctx.save();
       if (stage.compact) ctx.globalAlpha = 0.88;
 
@@ -1853,7 +1906,7 @@
 
       // Highlight upcoming key move origin subtly during pause
       const nextMv = this.ply < puz.moves.length ? puz.moves[this.ply] : null;
-      if (nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
+      if (!this.manualStep && nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
         const from = sqToRC(nextMv.from);
         const pulse = Math.min(1, (this.phaseTimer - 0.35) / 0.45);
         ctx.fillStyle = `rgba(${p.accentRgb}, ${(pulse * (dark ? 0.22 : 0.15)).toFixed(3)})`;
@@ -1877,11 +1930,21 @@
         }
       }
 
-      // Terracotta / gold move arrow (shown right before & during a key move, or while holding last key move)
+      // Terracotta / gold move arrow
       let arrowFrom = null;
       let arrowTo = null;
       let arrowAlpha = 0;
-      if (nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
+      if (this.manualStep) {
+        if (this.lastFrom && this.lastTo) {
+          arrowFrom = this.lastFrom;
+          arrowTo = this.lastTo;
+          arrowAlpha = lastMv && lastMv.key ? 0.8 : 0.48;
+        } else if (nextMv && nextMv.key) {
+          arrowFrom = sqToRC(nextMv.from);
+          arrowTo = sqToRC(nextMv.to);
+          arrowAlpha = 0.72;
+        }
+      } else if (nextMv && nextMv.key && this.phase === 'pause' && this.phaseTimer > 0.35) {
         arrowFrom = sqToRC(nextMv.from);
         arrowTo = sqToRC(nextMv.to);
         arrowAlpha = Math.min(0.86, (this.phaseTimer - 0.35) * 1.4);
@@ -1964,7 +2027,7 @@
         drawChessPiece(ctx, this.movingPiece, mx, my, sq, dark);
       }
 
-      // AlphaZero MCTS candidate-move policy bars below board
+      // AlphaZero MCTS candidate-move policy bars + clickable ply step dots below board
       if (showMcts) {
         const my = by + boardSize + 18;
         ctx.font = '400 9.2px "IBM Plex Mono", monospace';
@@ -1972,21 +2035,59 @@
         ctx.textAlign = 'left';
         ctx.fillText('alphazero mcts policy', bx, my);
 
-        ctx.textAlign = 'right';
-        const stepTag = this.ply === 0
-          ? 'searching…'
-          : this.phase === 'hold'
-            ? 'solved ✓'
-            : `ply ${this.ply}/${puz.moves.length}`;
-        ctx.fillStyle = this.phase === 'hold' ? p.accent : `rgba(${p.mutedRgb}, 0.68)`;
-        ctx.fillText(stepTag, bx + boardSize, my);
+        // Right-aligned interactive ply dots + ‹ › steppers
+        const nDots = puz.moves.length + 1;
+        const dotGap = 9.5;
+        const rightEdge = bx + boardSize;
+        const nextBtnX = rightEdge - 4;
+        const dotsRightX = nextBtnX - 13;
+        const dotsLeftX = dotsRightX - (nDots - 1) * dotGap;
+        const prevBtnX = dotsLeftX - 13;
+        const ctrlY = my - 3.2;
+
+        // ‹ button
+        const prevHov = pointer.inside && Math.hypot(pointer.x - prevBtnX, pointer.y - ctrlY) <= 8;
+        ctx.font = '500 11px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = this.ply > 0
+          ? (prevHov ? p.accent : `rgba(${p.inkRgb}, 0.62)`)
+          : `rgba(${p.mutedRgb}, 0.25)`;
+        ctx.fillText('‹', prevBtnX, my + 0.5);
+        this.stepTargets.push({ x: prevBtnX, y: ctrlY, r: 9, action: 'prev' });
+
+        // Ply dots (0 = start position, 1..N = each move)
+        for (let k = 0; k < nDots; k++) {
+          const dx = dotsLeftX + k * dotGap;
+          const isCur = k === this.ply;
+          const isKey = k > 0 && puz.moves[k - 1].key;
+          const dotHov = pointer.inside && Math.hypot(pointer.x - dx, pointer.y - ctrlY) <= 5.5;
+          ctx.beginPath();
+          ctx.arc(dx, ctrlY, isCur ? 3.0 : (dotHov ? 2.6 : 2.0), 0, Math.PI * 2);
+          if (isCur) {
+            ctx.fillStyle = p.accent;
+          } else if (k < this.ply) {
+            ctx.fillStyle = isKey ? `rgba(${p.accentRgb}, 0.55)` : `rgba(${p.inkRgb}, 0.42)`;
+          } else {
+            ctx.fillStyle = dotHov ? `rgba(${p.accentRgb}, 0.7)` : `rgba(${p.inkRgb}, 0.16)`;
+          }
+          ctx.fill();
+          this.stepTargets.push({ x: dx, y: ctrlY, r: 5.5, action: 'ply', ply: k });
+        }
+
+        // › button
+        const nextHov = pointer.inside && Math.hypot(pointer.x - nextBtnX, pointer.y - ctrlY) <= 8;
+        ctx.fillStyle = this.ply < puz.moves.length
+          ? (nextHov ? p.accent : `rgba(${p.inkRgb}, 0.62)`)
+          : `rgba(${p.mutedRgb}, 0.25)`;
+        ctx.fillText('›', nextBtnX, my + 0.5);
+        this.stepTargets.push({ x: nextBtnX, y: ctrlY, r: 9, action: 'next' });
 
         const rowH = 15;
         const labelW = Math.min(138, boardSize * 0.44);
         const pctW = 30;
         const trackX = bx + labelW + 8;
         const trackW = Math.max(40, boardSize - labelW - pctW - 14);
-        const reveal = this.ply > 0 ? 1 : Math.min(1, 0.35 + this.phaseTimer * 0.48);
+        const reveal = this.ply > 0 || this.manualStep ? 1 : Math.min(1, 0.35 + this.phaseTimer * 0.48);
 
         for (let i = 0; i < puz.candidates.length; i++) {
           const cand = puz.candidates[i];
@@ -2032,8 +2133,9 @@
       const lineStr = played.length > 0
         ? played.join(' ')
         : `${puz.toMove === 'w' ? 'white' : 'black'} to move`;
+      const stepSuffix = this.manualStep ? ' · ←/→ step' : '';
       setStatus(
-        `<a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">chess ↗</a> · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}`
+        `<a href="https://arxiv.org/abs/2510.23772" target="_blank" rel="noopener noreferrer">chess ↗</a> · <span class="status-accent">${this.puzzleIdx + 1}/${CHESS_PUZZLES.length}</span> ${puz.title} · ${lineStr}${stepSuffix}`
       );
     },
 
@@ -2974,8 +3076,59 @@
 
   let userLockedMode = false;
   let hoverTimer = null;
+  const reducedMotionQuery =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
 
-  function setMode(mode, explicit) {
+  function syncModeUrl(mode) {
+    try {
+      const basePath = window.location.pathname.endsWith('/index.html')
+        ? window.location.pathname.slice(0, -10)
+        : window.location.pathname;
+      const nextUrl = mode === 'lean' ? basePath : `${basePath}?mode=${encodeURIComponent(mode)}`;
+      window.history.replaceState(null, '', nextUrl + window.location.hash);
+    } catch (_) {}
+  }
+
+  function seedStaticSnapshot(mode) {
+    const engine = modes[mode];
+    if (!engine) return;
+    if (mode === 'lean') {
+      for (let i = 0; i < 48 && !engine.verified; i++) engine.expandOnce();
+      engine.verifyProgress = 1;
+    } else if (mode === 'origami') {
+      engine.foldPct = 100;
+      engine.manualFold = true;
+    } else if (mode === 'chess') {
+      engine.goToPly(1, true);
+    } else if (mode === 'bb6') {
+      for (let i = 0; i < 140; i++) engine.update(0.05);
+    } else if (mode === 'atari') {
+      for (let i = 0; i < 45; i++) engine.update(0.04);
+    }
+  }
+
+  function renderOnce(now) {
+    const t = typeof now === 'number' ? now : performance.now();
+    const p = palette();
+    ctx.fillStyle = p.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const engine = modes[activeMode];
+    const stage = getStageRect();
+    if (stage.mobileSlot && stage.clip) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(stage.clip.x, stage.clip.y, stage.clip.w, stage.clip.h);
+      ctx.clip();
+      engine.render(t);
+      ctx.restore();
+    } else {
+      engine.render(t);
+    }
+  }
+
+  function setMode(mode, explicit, syncUrl) {
     if (!modes[mode]) return;
     if (explicit) userLockedMode = true;
     activeMode = mode;
@@ -2986,12 +3139,23 @@
     }
     canvas.style.cursor = mode === 'origami' ? 'grab' : 'pointer';
     modes[mode].init();
+    if (reducedMotion) {
+      seedStaticSnapshot(mode);
+      renderOnce();
+    }
+    if (syncUrl) syncModeUrl(mode);
   }
+
+  origamiMode.onModelLoaded = function () {
+    if (reducedMotion && activeMode === 'origami') {
+      renderOnce();
+    }
+  };
 
   for (const btn of modeButtons) {
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      setMode(btn.dataset.mode, true);
+      setMode(btn.dataset.mode, true, true);
     });
   }
 
@@ -3005,7 +3169,7 @@
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(function () {
         if (!userLockedMode && targetMode !== activeMode) {
-          setMode(targetMode, false);
+          setMode(targetMode, false, false);
         }
       }, 110);
     });
@@ -3014,21 +3178,29 @@
     });
   }
 
-  // Quiet keyboard shortcuts on Home: 1–5 switch canvas mode, Space cycles active demo
+  // Quiet keyboard shortcuts on Home: 1–5 switch canvas mode, Space cycles active demo, Left/Right step Chess moves
   const KEY_TO_MODE = { '1': 'lean', '2': 'origami', '3': 'chess', '4': 'bb6', '5': 'atari' };
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (KEY_TO_MODE[e.key]) {
-      setMode(KEY_TO_MODE[e.key], true);
+      setMode(KEY_TO_MODE[e.key], true, true);
+    } else if (activeMode === 'chess' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      chessMode.stepPly(e.key === 'ArrowRight' ? 1 : -1);
+      if (reducedMotion) renderOnce();
     } else if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'A') {
       e.preventDefault();
       modes[activeMode].onClick();
+      if (reducedMotion) {
+        seedStaticSnapshot(activeMode);
+        renderOnce();
+      }
     }
   });
 
-  // Pointer listeners on canvas (distinguish clean click, drag-orbit, and Origami fold bar scrub)
+  // Pointer listeners on canvas (distinguish clean click, drag-orbit, Origami fold bar scrub, and Chess ply step)
   canvas.addEventListener('pointerdown', function (e) {
     pointer.down = true;
     pointer.dragging = false;
@@ -3042,6 +3214,7 @@
         pointer.dragging = true;
         origamiMode.scrubAtClientX(e.clientX);
         canvas.style.cursor = 'ew-resize';
+        if (reducedMotion) renderOnce();
       } else {
         canvas.style.cursor = 'grabbing';
       }
@@ -3058,6 +3231,7 @@
     if (pointer.down) {
       if (activeMode === 'origami' && origamiMode.scrubbingBar) {
         origamiMode.scrubAtClientX(e.clientX);
+        if (reducedMotion) renderOnce();
         return;
       }
       const dx = e.clientX - pointer.lastX;
@@ -3069,6 +3243,11 @@
       }
       if (activeMode === 'origami' && pointer.dragging) {
         origamiMode.onDrag(dx, dy);
+        if (reducedMotion) {
+          origamiMode.yawOffset = origamiMode.targetYaw;
+          origamiMode.pitchOffset = origamiMode.targetPitch;
+          renderOnce();
+        }
       }
     } else if (activeMode === 'origami') {
       canvas.style.cursor = origamiMode.hitTestBar(e.clientX, e.clientY) ? 'ew-resize' : 'grab';
@@ -3086,7 +3265,21 @@
       canvas.style.cursor = origamiMode.hitTestBar(e.clientX, e.clientY) ? 'ew-resize' : 'grab';
     }
     if (!wasDragging && !wasScrubbing && e.target === canvas) {
+      if (activeMode === 'chess') {
+        const hit = chessMode.hitTestStep(e.clientX, e.clientY);
+        if (hit) {
+          if (hit.action === 'prev') chessMode.stepPly(-1);
+          else if (hit.action === 'next') chessMode.stepPly(1);
+          else if (hit.action === 'ply') chessMode.goToPly(hit.ply, true);
+          if (reducedMotion) renderOnce();
+          return;
+        }
+      }
       modes[activeMode].onClick();
+      if (reducedMotion) {
+        seedStaticSnapshot(activeMode);
+        renderOnce();
+      }
     }
   });
 
@@ -3106,41 +3299,86 @@
       }
       e.preventDefault();
       origamiMode.onWheel(e.deltaY);
+      if (reducedMotion) renderOnce();
     },
     { passive: false }
   );
 
-  // Main animation loop
+  // Main animation loop (pauses automatically when tab is hidden or reduced-motion is enabled)
   function frame(now) {
+    if (document.hidden || reducedMotion) {
+      rafId = null;
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
 
-    const p = palette();
-    ctx.fillStyle = p.bg;
-    ctx.fillRect(0, 0, W, H);
-
-    const engine = modes[activeMode];
-    engine.update(dt);
-
-    const stage = getStageRect();
-    if (stage.mobileSlot && stage.clip) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(stage.clip.x, stage.clip.y, stage.clip.w, stage.clip.h);
-      ctx.clip();
-      engine.render(now);
-      ctx.restore();
-    } else {
-      engine.render(now);
-    }
+    modes[activeMode].update(dt);
+    renderOnce(now);
 
     rafId = requestAnimationFrame(frame);
   }
 
-  window.addEventListener('resize', resize);
+  function startLoop() {
+    if (reducedMotion || document.hidden) {
+      renderOnce();
+      return;
+    }
+    if (!rafId) {
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopLoop();
+    else startLoop();
+  });
+
+  if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
+    reducedMotionQuery.addEventListener('change', function (e) {
+      reducedMotion = e.matches;
+      if (reducedMotion) {
+        stopLoop();
+        seedStaticSnapshot(activeMode);
+        renderOnce();
+      } else {
+        startLoop();
+      }
+    });
+  }
+
+  window.addEventListener('themechange', function () {
+    if (reducedMotion) renderOnce();
+  });
+
+  window.addEventListener('resize', function () {
+    resize();
+    if (reducedMotion) renderOnce();
+  });
+
   resize();
-  setMode('lean', false);
+
+  // Hydrate initial mode from ?mode= URL query if provided
+  let initialMode = 'lean';
+  let explicitInitial = false;
+  try {
+    const paramMode = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase();
+    if (paramMode && modes[paramMode]) {
+      initialMode = paramMode;
+      explicitInitial = true;
+    }
+  } catch (_) {}
+
+  setMode(initialMode, explicitInitial, false);
   // Quietly prefetch COrigami catalog in background so Origami mode loads quickly
   origamiMode.fetchCatalog();
-  rafId = requestAnimationFrame(frame);
+  startLoop();
 })();

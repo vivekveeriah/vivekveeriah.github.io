@@ -658,6 +658,18 @@ body.page-research .site-footer {
   background: var(--accent);
 }
 
+.filter-count {
+  font-size: 0.65rem;
+  color: var(--ink-faint);
+  margin-left: 0.28rem;
+  font-weight: 400;
+}
+
+.filter-btn.active .filter-count {
+  color: var(--accent);
+  opacity: 0.78;
+}
+
 .search-row {
   display: flex;
   align-items: center;

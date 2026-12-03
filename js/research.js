@@ -16,6 +16,7 @@
       selected: true,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2610.22603',
+      demoUrl: './?mode=bb6',
       keywords: 'busy beaver bb6 lean formal verification cryptids',
     },
     {
@@ -31,6 +32,7 @@
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2606.26299',
       extraLink: { label: 'web', url: 'https://www.tomzahavy.com/origami-design/' },
+      demoUrl: './?mode=origami',
       keywords: 'origami design crease patterns flat foldable',
     },
     {
@@ -45,6 +47,7 @@
       selected: true,
       linkLabel: 'paper',
       url: 'https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/',
+      demoUrl: './?mode=lean',
       keywords: 'alphaproof imo 2024 lean formal math',
     },
     {
@@ -59,6 +62,7 @@
       selected: true,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2510.23881',
+      demoUrl: './?mode=chess',
       keywords: 'chess puzzles creative reinforcement learning',
     },
     {
@@ -73,6 +77,7 @@
       selected: false,
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2510.23772',
+      demoUrl: './?mode=chess',
       keywords: 'chess grandmasters compositions creativity',
     },
     {
@@ -116,6 +121,20 @@
       linkLabel: 'arXiv',
       url: 'https://arxiv.org/abs/2302.01275',
       keywords: 'constrained mdp reinforcement learning',
+    },
+    {
+      year: 2022,
+      thumb: 'assets/papers/dissertation.webp',
+      thumbAlt: 'Discovery in Reinforcement Learning Ph.D. Dissertation overview',
+      title: 'Discovery in Reinforcement Learning',
+      summary: 'Doctoral dissertation on meta-gradient algorithms for discovering useful auxiliary GVF questions, temporally extended options, and self-tuning objectives.',
+      authors: 'Vivek Veeriah',
+      venue: 'Ph.D. Dissertation, University of Michigan',
+      category: 'RL & Meta-Learning',
+      selected: false,
+      linkLabel: 'thesis',
+      url: 'https://doi.org/10.7302/6337',
+      keywords: 'dissertation thesis discovery reinforcement learning meta-gradient options gvf stac modac',
     },
     {
       year: 2022,
@@ -271,6 +290,21 @@
   let searchQuery = '';
   let lastTriggerEl = null;
 
+  // Populate subtle monospace counts beside each category filter button
+  (function populateFilterCounts() {
+    for (const b of filterButtons) {
+      const f = b.dataset.filter;
+      let n = 0;
+      if (f === 'All') n = PAPERS.length;
+      else if (f === 'Selected') n = PAPERS.filter((p) => p.selected).length;
+      else n = PAPERS.filter((p) => p.category === f).length;
+      const span = document.createElement('span');
+      span.className = 'filter-count';
+      span.textContent = String(n);
+      b.appendChild(span);
+    }
+  })();
+
   // Hydrate initial filter & search query from URL (?topic=...&q=...)
   (function initFromUrl() {
     try {
@@ -320,7 +354,7 @@
 
   function matchesFilter(paper) {
     const q = searchQuery.trim().toLowerCase();
-    // When searching on default 'Selected' tab, search across all 18 papers for smooth discovery
+    // When searching on default 'Selected' tab, search across all papers for smooth discovery
     if (q) {
       const hay = `${paper.title} ${paper.summary} ${paper.authors} ${paper.venue} ${paper.year} ${paper.category} ${paper.keywords}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -367,13 +401,17 @@
     const lb = ensureLightbox();
     lastTriggerEl = trigger || null;
     const img = lb.querySelector('#lightboxImg');
-    img.src = `${paper.thumb}?v=9`;
+    img.src = `${paper.thumb}?v=11`;
     img.alt = paper.thumbAlt;
     lb.querySelector('#lightboxTitle').textContent = `${paper.title} (${paper.venue}, ${paper.year})`;
     let linksHtml = `<a class="paper-link" href="${paper.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(paper.linkLabel)} ↗</a>`;
     if (paper.extraLink) {
       linksHtml += '<span class="paper-sep" aria-hidden="true">·</span>';
       linksHtml += `<a class="paper-link" href="${paper.extraLink.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(paper.extraLink.label)} ↗</a>`;
+    }
+    if (paper.demoUrl) {
+      linksHtml += '<span class="paper-sep" aria-hidden="true">·</span>';
+      linksHtml += `<a class="paper-link" href="${paper.demoUrl}">demo</a>`;
     }
     lb.querySelector('#lightboxLinks').innerHTML = linksHtml;
     lb.classList.add('open');
@@ -422,7 +460,7 @@
         const paperIdx = PAPERS.indexOf(p);
         html += '<li class="paper-item">';
         html += `<button type="button" class="paper-thumb" data-paper-idx="${paperIdx}" aria-label="Enlarge figure for ${escapeHtml(p.title)}">`;
-        html += `<img src="${p.thumb}?v=9" alt="${escapeHtml(p.thumbAlt)}" width="900" height="600" decoding="async">`;
+        html += `<img src="${p.thumb}?v=11" alt="${escapeHtml(p.thumbAlt)}" width="900" height="600" decoding="async">`;
         html += '</button>';
         html += '<div class="paper-body">';
         html += `<div class="paper-title">${escapeHtml(p.title)}</div>`;
@@ -435,6 +473,10 @@
         if (p.extraLink) {
           html += '<span class="paper-sep" aria-hidden="true">·</span>';
           html += `<a class="paper-link" href="${p.extraLink.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.extraLink.label)}</a>`;
+        }
+        if (p.demoUrl) {
+          html += '<span class="paper-sep" aria-hidden="true">·</span>';
+          html += `<a class="paper-link" href="${p.demoUrl}">demo</a>`;
         }
         html += '</div>';
         html += '</div>';

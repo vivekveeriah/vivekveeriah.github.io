@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vivek Veeriah</title>
   <meta name="theme-color" content="#FFFFFF">
+  <link rel="canonical" href="https://vivekveeriah.github.io/">
   <link id="siteFavicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23FFFFFF'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23100F0F'%3EV%3C/text%3E%3Ccircle cx='50' cy='46' r='3.5' fill='%23A64B2A'/%3E%3C/svg%3E">
   <meta name="description" content="Vivek Veeriah — Research Scientist at Google DeepMind working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.">
   <meta property="og:type" content="website">
@@ -12,14 +13,14 @@
   <meta property="og:title" content="Vivek Veeriah">
   <meta property="og:description" content="Research Scientist at Google DeepMind working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.">
   <meta property="og:url" content="https://vivekveeriah.github.io/">
-  <meta property="og:image" content="https://vivekveeriah.github.io/assets/og-card.png">
+  <meta property="og:image" content="https://vivekveeriah.github.io/assets/og-card.png?v=11">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@vivek_veeriah">
   <meta name="twitter:title" content="Vivek Veeriah">
   <meta name="twitter:description" content="Research Scientist at Google DeepMind working on Reinforcement Learning, Language Models, Discovery, and Creativity in AI.">
-  <meta name="twitter:image" content="https://vivekveeriah.github.io/assets/og-card.png">
+  <meta name="twitter:image" content="https://vivekveeriah.github.io/assets/og-card.png?v=11">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -54,11 +55,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
   <script>
     (function () {
       try {
-        if (localStorage.getItem('vv-theme') === 'dark') {
+        if (window.location.pathname.endsWith('/index.html')) {
+          window.history.replaceState(null, '', window.location.pathname.slice(0, -10) + window.location.search + window.location.hash);
+        }
+        var saved = localStorage.getItem('vv-theme');
+        var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
           document.documentElement.setAttribute('data-theme', 'dark');
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', '#100F0F');
@@ -74,7 +80,7 @@
 
   <header class="site-header">
     <nav class="site-nav" aria-label="Primary navigation">
-      <a href="index.html" class="active" aria-current="page">Home</a>
+      <a href="./" class="active" aria-current="page">Home</a>
       <span class="nav-sep" aria-hidden="true">|</span>
       <a href="about.html">About</a>
       <span class="nav-sep" aria-hidden="true">|</span>
@@ -153,7 +159,7 @@
     </div>
   </div>
 
-  <script src="js/theme.js?v=10"></script>
-  <script src="js/canvas.js?v=10"></script>
+  <script src="js/theme.js?v=11"></script>
+  <script src="js/canvas.js?v=11"></script>
 </body>
 </html>

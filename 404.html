@@ -10,11 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..500&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=10">
+  <link rel="stylesheet" href="/css/style.css?v=11">
   <script>
     (function () {
       try {
-        if (localStorage.getItem('vv-theme') === 'dark') {
+        var saved = localStorage.getItem('vv-theme');
+        var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
           document.documentElement.setAttribute('data-theme', 'dark');
           var m = document.querySelector('meta[name="theme-color"]');
           if (m) m.setAttribute('content', '#100F0F');
@@ -71,6 +73,6 @@
     </span>
   </footer>
 
-  <script src="/js/theme.js?v=10"></script>
+  <script src="/js/theme.js?v=11"></script>
 </body>
 </html>

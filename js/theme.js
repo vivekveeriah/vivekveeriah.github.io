@@ -5,6 +5,24 @@
   const FAVICON_DARK =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23100F0F'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Georgia,serif' font-size='40' fill='%23ECEAE0'%3EV%3C/text%3E%3Ccircle cx='50' cy='46' r='3.5' fill='%23D0A215'/%3E%3C/svg%3E";
 
+  function getSavedTheme() {
+    try {
+      const v = localStorage.getItem(STORAGE_KEY);
+      return v === 'dark' || v === 'light' ? v : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getPreferredTheme() {
+    const saved = getSavedTheme();
+    if (saved) return saved;
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  }
+
   function getTheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
@@ -66,6 +84,7 @@
       '<dl class="shortcut-list">' +
       '<div class="shortcut-row"><dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Switch canvas mode</dd></div>' +
       '<div class="shortcut-row"><dt><kbd>Space</kbd></dt><dd>Cycle active demo</dd></div>' +
+      '<div class="shortcut-row"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step chess moves</dd></div>' +
       '<div class="shortcut-row"><dt><kbd>Scroll</kbd></dt><dd>Scrub origami fold</dd></div>' +
       '<div class="shortcut-row"><dt><kbd>D</kbd></dt><dd>Toggle dark / light</dd></div>' +
       '<div class="shortcut-row"><dt><kbd>/</kbd></dt><dd>Filter publications</dd></div>' +
@@ -106,8 +125,18 @@
     if (btn) {
       btn.addEventListener('click', toggleTheme);
     }
-    applyTheme(getTheme());
+    applyTheme(getPreferredTheme());
   });
+
+  // Follow OS appearance changes automatically unless user explicitly saved a preference
+  const darkMql = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+  if (darkMql && typeof darkMql.addEventListener === 'function') {
+    darkMql.addEventListener('change', function (e) {
+      if (!getSavedTheme()) {
+        applyTheme(e.matches ? 'dark' : 'light');
+      }
+    });
+  }
 
   document.addEventListener('pointerdown', function (e) {
     if (isOverlayOpen() && overlayEl && !overlayEl.contains(e.target)) {
