@@ -565,8 +565,8 @@ body.page-research .site-footer {
 
 .timeline-item {
   display: grid;
-  grid-template-columns: 132px 1fr;
-  gap: 0.25rem 1.25rem;
+  grid-template-columns: 96px 1fr;
+  gap: 0.25rem 1.15rem;
   align-items: start;
 }
 

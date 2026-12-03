@@ -11,9 +11,10 @@
 
 ## Background
 
-- **2022 – Present**: Research Scientist, [Google DeepMind](https://deepmind.google/) (London, UK). Part of the AlphaProof team that achieved silver-medal performance at IMO 2024. Currently working on Discovery and Creativity in AI across formal mathematics, origami design, and chess.
-- **2017 – 2022**: Ph.D. in Computer Science, University of Michigan. Advised by [Prof. Satinder Singh](https://web.eecs.umich.edu/~baveja/). Dissertation: [Discovery in Reinforcement Learning](https://doi.org/10.7302/6337).
-- **2015 – 2017**: M.Sc. in Computing Science, University of Alberta (RLAI Lab). Advised by [Prof. Richard S. Sutton](http://www.incompleteideas.net/) and [Prof. Patrick M. Pilarski](https://pilarski.github.io/).
+- **Current**: Research Scientist, [Google DeepMind](https://deepmind.google/) (London, UK). Part of the AlphaProof team that achieved silver-medal performance at IMO 2024. Currently working on Discovery and Creativity in AI across formal mathematics, origami design, and chess.
+- **Ph.D.**: Computer Science, University of Michigan. Advised by [Prof. Satinder Singh](https://web.eecs.umich.edu/~baveja/). Dissertation: [Discovery in Reinforcement Learning](https://doi.org/10.7302/6337).
+- **M.Sc.**: Computing Science, University of Alberta (RLAI Lab). Advised by [Prof. Richard S. Sutton](http://www.incompleteideas.net/) and [Prof. Patrick M. Pilarski](https://pilarski.github.io/).
+- **B.E.**: Electronics and Communication Engineering, Coimbatore Institute of Technology (Coimbatore, India).
 
 ## Interactive Demos (Homepage)
 
